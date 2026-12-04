@@ -415,7 +415,15 @@ export const listSearch = {
 export const resourceMapping = {
 	async getMonitorConfigFields(this: ILoadOptionsFunctions): Promise<ResourceMapperFields> {
 		const type = await monitorTypeOf.call(this);
-		if (!type) return { fields: [], emptyFieldsNotice: 'Select a monitor type first.' };
+		if (!type) {
+			const updating = String(this.getCurrentNodeParameter('operation') ?? '') === 'update';
+			return {
+				fields: [],
+				emptyFieldsNotice: updating
+					? 'Pick the monitor first: its type decides which config fields exist.'
+					: 'Select a monitor type first.',
+			};
+		}
 		const catalog = await monitorTypeCatalog.call(this, type);
 		const configFields = ((catalog[0]?.config_fields as Row[] | undefined) ?? []).filter(
 			(field) => !CONFIG_KEYS_WITH_OWN_FIELD.has(String(field.key)),
