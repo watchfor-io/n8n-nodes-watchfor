@@ -124,9 +124,11 @@ emits the same event twice.
 
 How it behaves:
 
-- On activation it records where things stand and emits nothing, so old incidents are not
-  replayed. Expiry is the exception: a certificate already inside the window fires on the first
-  poll, once per expiry date.
+- The first scheduled poll after activation records where things stand and emits nothing, so old
+  incidents are not replayed (n8n keeps no trigger state from the activation run itself, so
+  events in the first minute after activating are part of that starting point). Expiry is the
+  exception: a certificate already inside the window fires on the first poll, once per expiry
+  date.
 - An incident that opens and resolves between two polls is still reported.
 - Changing the event or its filters starts from a clean state.
 - **Fetch Test Event** returns the most recent matching event without changing the state, so
