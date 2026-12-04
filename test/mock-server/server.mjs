@@ -5,7 +5,8 @@
 //
 // Usage: node test/mock-server/server.mjs <openapi.json> [port]
 // Control endpoints (not part of the WatchFor API):
-//   POST /__mock/incidents   {"monitorId": "...", "severity": "critical"}  -> opens an incident
+//   POST /__mock/incidents   {"monitorId": "...", "severity": "critical", "startedAt": "<iso>"}  -> opens an incident
+//                            (startedAt lets a test backdate it like WatchFor does: first failing check)
 //   POST /__mock/monitor-status {"id": "...", "status": "down"}           -> changes a monitor status
 //   GET  /__mock/log                                                      -> every request seen
 import { createServer } from 'node:http';
@@ -102,7 +103,7 @@ function handle(method, path, query, body) {
 	if (path === '/__mock/incidents' && method === 'POST') {
 		const monitor = db.monitors.get(body.monitorId);
 		const id = db.nextIncident++;
-		const incident = { id, object: 'incident', status: 'firing', severity: body.severity ?? 'critical', message: body.message ?? 'HTTP status code outside 2xx, 3xx', rule: { name: 'Unexpected Status Code', metric: 'status_code', operator: 'not_in_groups', value: '["2xx","3xx"]' }, monitor: { id: monitor?.id ?? body.monitorId, name: monitor?.name ?? 'unknown' }, started_at: now(), acknowledged_at: null, resolved_at: null, timeline: [], also_failing: [], fire_count: 1, flapping: false, duration_seconds: null, during_maintenance: false, excluded_from_uptime: false };
+		const incident = { id, object: 'incident', status: 'firing', severity: body.severity ?? 'critical', message: body.message ?? 'HTTP status code outside 2xx, 3xx', rule: { name: 'Unexpected Status Code', metric: 'status_code', operator: 'not_in_groups', value: '["2xx","3xx"]' }, monitor: { id: monitor?.id ?? body.monitorId, name: monitor?.name ?? 'unknown' }, started_at: body.startedAt ?? now(), acknowledged_at: null, resolved_at: null, timeline: [], also_failing: [], fire_count: 1, flapping: false, duration_seconds: null, during_maintenance: false, excluded_from_uptime: false };
 		db.incidents.set(id, incident);
 		if (monitor) monitor.status = incident.severity === 'critical' ? 'down' : 'degraded';
 		return ok(incident, 201);
