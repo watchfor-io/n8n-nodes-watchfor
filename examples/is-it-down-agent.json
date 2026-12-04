@@ -1,0 +1,190 @@
+{
+  "name": "WatchFor: \"is it down?\" AI agent",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## \"Is it down?\" agent\nAsk in the chat, e.g. *\"Is example.com down for everyone?\"* or *\"Which of our monitors are failing?\"*. The agent runs live checks from WatchFor probe locations and reads your monitors and incidents.\n\nPick any chat model. Prefer no install? Swap the WatchFor tools for one **MCP Client Tool**: endpoint `https://watchfor.io/api/mcp`, HTTP Streamable, Bearer auth with your API key.",
+        "width": 460,
+        "height": 280
+      },
+      "id": "81d0cac0-526a-5fb4-8d89-b9723761427e",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fd99c974-627d-55b6-af22-b3c71f1490b4",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f4b7c2c7-e018-5937-9a02-b3aae5aac4b9"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an on-call assistant with access to WatchFor. To answer \"is X down?\", run Diagnose Target on the domain or URL and report the verdict and the failing checks. To answer questions about our own services, list monitors and recent incidents. Quote numbers and locations from the tool output; do not guess."
+        }
+      },
+      "id": "ad0e4eea-d579-5567-8a63-8a508d90ccbd",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "023ed644-9860-5bf7-87b4-2cbb77fb5f9e",
+      "name": "Chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Check a public website or host from WatchFor probe locations: DNS, propagation, TLS, HTTP headers and ping from up to three regions. Returns a verdict (ok, warnings, problems) with findings.",
+        "resource": "diagnostic",
+        "operation": "diagnoseTarget",
+        "target": "={{ $fromAI('target', 'Domain, host or URL to check, e.g. example.com', 'string') }}",
+        "maxLocations": 3
+      },
+      "id": "17d11912-293f-5cb8-bc9a-a6b852ab1c62",
+      "name": "Diagnose target",
+      "type": "n8n-nodes-watchfor.watchForTool",
+      "typeVersion": 1,
+      "position": [
+        300,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "auto",
+        "resource": "monitor",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": "={{ $fromAI('limit', 'How many monitors to return, 1 to 100', 'number', 20) }}",
+        "filters": {
+          "status": "={{ $fromAI('status', 'Only monitors in this status: up, degraded, down, paused or unknown. Empty for all.', 'string', '') }}"
+        },
+        "simplify": true
+      },
+      "id": "0fcebe38-ac3d-5798-9376-d2eea30fb7d5",
+      "name": "List monitors",
+      "type": "n8n-nodes-watchfor.watchForTool",
+      "typeVersion": 1,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "auto",
+        "resource": "incident",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "filters": {},
+        "simplify": true
+      },
+      "id": "8cfd472a-77a8-50f4-bde0-627a12a6e256",
+      "name": "Recent incidents",
+      "type": "n8n-nodes-watchfor.watchForTool",
+      "typeVersion": 1,
+      "position": [
+        660,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Diagnose target": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List monitors": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recent incidents": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

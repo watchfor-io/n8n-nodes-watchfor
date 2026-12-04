@@ -1,0 +1,66 @@
+{
+	"name": "n8n-nodes-watchfor",
+	"version": "0.1.0",
+	"description": "n8n community node for WatchFor uptime and infrastructure monitoring: monitors, incidents, live diagnostics, maintenance windows, status page announcements, hosts and reports, plus a polling trigger for incidents and monitor status changes.",
+	"license": "MIT",
+	"homepage": "https://github.com/watchfor-io/n8n-nodes-watchfor#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"watchfor",
+		"monitoring",
+		"uptime",
+		"uptime-monitoring",
+		"incidents",
+		"status-page"
+	],
+	"author": {
+		"name": "WatchFor",
+		"email": "hello@watchfor.io",
+		"url": "https://watchfor.io"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/watchfor-io/n8n-nodes-watchfor.git"
+	},
+	"bugs": {
+		"url": "https://github.com/watchfor-io/n8n-nodes-watchfor/issues"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/WatchForApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/WatchFor/WatchFor.node.js",
+			"dist/nodes/WatchForTrigger/WatchForTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.4.3",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2",
+		"vitest": "3.2.4"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

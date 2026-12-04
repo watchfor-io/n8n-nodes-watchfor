@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-04
+
+First release.
+
+### Added
+
+- **WatchFor** node with 19 resources and 83 operations over the WatchFor REST API:
+  monitors (all 35 types, config fields loaded per type, bulk pause/resume/delete,
+  Run Check Now, checks, uptime), incidents (acknowledge, resolve, post-mortems,
+  uptime exclusion, stats), alert rules, live diagnostics (the 29 checks and
+  Diagnose Target), maintenance windows, status pages, components, announcements,
+  contacts, contact groups, hosts and metrics, reports and report schedules,
+  notification delivery log, on-call schedules, third-party services, variables,
+  activity log, plan and summary.
+- **WatchFor Trigger** (polling): incident opened, acknowledged or resolved, monitor
+  status changed, certificate or domain expiring. Never emits the same event twice.
+- **WatchFor API** credential with a connection test and an optional base URL.
+- Searchable pickers, dashboard-URL and ID input for monitors, incidents, status pages
+  and hosts; monitor types, locations, contact groups, checks and alert metrics are
+  loaded from the account.
+- Usable as an AI Agent tool.
+- 429 handling with `Retry-After`, cursor pagination with Return All and Limit,
+  readable API errors, Continue On Fail support, idempotency keys.
+- Example workflows in `examples/`.

@@ -1,0 +1,116 @@
+{
+  "name": "WatchFor: bulk create monitors from Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Bulk create monitors\nOne monitor per sheet row. Columns: **name**, **type** (http, dns, ssl, tcp, …), **target**, **interval** (seconds), **locations** (names such as \"Frankfurt, London\" or IDs), **tags** (comma-separated).\n\nThe API allows 60 requests per minute; the node waits and retries on 429. For hundreds of rows, add a Loop Over Items node.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "364a8a12-6cdf-50d4-bf38-eae572a6c4b0",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "00b11e78-b7ac-5587-912a-c92ff82974c4",
+      "name": "Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "options": {}
+      },
+      "id": "95952a62-aa2a-51bd-95d2-7ecafdcaf8f3",
+      "name": "Read rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "monitor",
+        "operation": "create",
+        "name": "={{ $json.name }}",
+        "type": "={{ $json.type }}",
+        "target": "={{ $json.target }}",
+        "interval": "={{ Number($json.interval) || 300 }}",
+        "locations": "={{ String($json.locations || '').split(',').map((l) => l.trim()).filter(Boolean) }}",
+        "config": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "additionalFields": {
+          "tags": "={{ $json.tags }}",
+          "idempotencyKey": "=sheet-{{ $json.name }}-{{ $json.target }}"
+        }
+      },
+      "id": "e15b0ff4-9fe4-5513-a153-841d57e6a4bb",
+      "name": "Create monitor",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Run": {
+      "main": [
+        [
+          {
+            "node": "Read rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read rows": {
+      "main": [
+        [
+          {
+            "node": "Create monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

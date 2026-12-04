@@ -1,0 +1,181 @@
+{
+  "name": "WatchFor: critical incident to Slack and Jira",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Critical incident → Slack + Jira\nPolls WatchFor every minute. A new **critical** incident posts to Slack and opens a Jira issue; when it resolves, Slack gets a follow-up.\n\nSet the WatchFor, Slack and Jira credentials, pick the Slack channel and the Jira project, then activate.",
+        "width": 400,
+        "height": 240
+      },
+      "id": "8760e349-754a-5b0e-ad0b-6f8ee25f8bb3",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "event": "incident.opened",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "severities": [
+            "critical"
+          ]
+        },
+        "simplify": true
+      },
+      "id": "9b99f986-f63b-522e-aeb9-75a0912ec337",
+      "name": "New critical incident",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:red_circle: *{{ $json.monitor_name }}* is down\n{{ $json.message }}\nStarted {{ $json.started_at }} · <https://watchfor.io/dashboard/organization/incidents/{{ $json.id }}|Incident #{{ $json.id }}>",
+        "otherOptions": {}
+      },
+      "id": "5b9c93c0-8729-542d-aeff-7b374f47dae7",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "issueType": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "summary": "=WatchFor incident #{{ $json.id }}: {{ $json.monitor_name }}",
+        "additionalFields": {
+          "description": "={{ $json.message }}\n\nRule: {{ $json.rule_name }}\nStarted: {{ $json.started_at }}\nIncident: https://watchfor.io/dashboard/organization/incidents/{{ $json.id }}"
+        }
+      },
+      "id": "f468bfcf-5dee-5d0b-9e2b-e19e5e5015e5",
+      "name": "Create Jira issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        260,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "event": "incident.resolved",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "severities": [
+            "critical"
+          ]
+        },
+        "simplify": true
+      },
+      "id": "4d3425d3-952b-5705-b93d-c191391cceaa",
+      "name": "Incident resolved",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:large_green_circle: *{{ $json.monitor_name }}* recovered after {{ Math.round(($json.duration_seconds || 0) / 60) }} min (incident #{{ $json.id }})",
+        "otherOptions": {}
+      },
+      "id": "58a85f31-45bd-54c7-aa12-2466135902d9",
+      "name": "Post resolution to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "New critical incident": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Jira issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident resolved": {
+      "main": [
+        [
+          {
+            "node": "Post resolution to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

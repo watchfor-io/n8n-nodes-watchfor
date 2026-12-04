@@ -1,0 +1,239 @@
+# n8n-nodes-watchfor
+
+[![CI](https://github.com/watchfor-io/n8n-nodes-watchfor/actions/workflows/ci.yml/badge.svg)](https://github.com/watchfor-io/n8n-nodes-watchfor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+The [n8n](https://n8n.io) community node for [WatchFor](https://watchfor.io), uptime and
+infrastructure monitoring. Use it to react to incidents, keep monitors in sync with your
+inventory, open maintenance windows around deploys, post status page updates, pull SLA numbers
+into reports, and give AI agents a way to check whether something is down.
+
+The package has two nodes and one credential:
+
+- **WatchFor**: 19 resources and 83 operations over the WatchFor REST API. Works as an AI Agent tool.
+- **WatchFor Trigger**: starts a workflow when an incident opens, is acknowledged or resolved,
+  when a monitor changes status, or when a certificate or domain is close to expiry.
+- **WatchFor API** credential: an API key from Settings → API keys.
+
+No runtime dependencies. Every request goes through n8n's own HTTP client with your credential.
+
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) ·
+[Trigger](#trigger) · [Instant alerts with a webhook](#instant-alerts-with-a-webhook) ·
+[AI agents](#ai-agents) · [Examples](#example-workflows) · [Limits](#limits-and-errors) ·
+[Compatibility](#compatibility) · [Development](#development)
+
+## Installation
+
+**Self-hosted n8n.** Go to **Settings → Community Nodes → Install**, enter
+`n8n-nodes-watchfor`, confirm, and the WatchFor nodes appear in the node panel. Only instance
+owners can install community nodes; see n8n's guide:
+[Install community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
+
+**Manual install** (queue mode, or when GUI installs are turned off):
+
+```bash
+# as the user that runs n8n, e.g. inside the n8n container
+mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
+npm install n8n-nodes-watchfor
+# then restart n8n
+```
+
+**n8n Cloud.** Cloud offers verified community nodes only. This node follows n8n's
+verification rules and is going through review; until it is verified, Cloud users can reach
+WatchFor through n8n's built-in [MCP Client](#ai-agents).
+
+## Credentials
+
+1. In WatchFor, open **Settings → API keys** (organization owners and admins) and create a key.
+   A key belongs to one organization.
+   - **Read** scope: every Get operation and the trigger.
+   - **Write** scope: also create, update, delete, acknowledge, resolve and live diagnostics.
+2. In n8n, add a **WatchFor API** credential and paste the key (`wf_live_…`).
+3. Leave **Base URL** at `https://watchfor.io/api/v1` unless you were given another address.
+
+The credential test calls `GET /me`. Scopes, expiry and rotation:
+[watchfor.io/docs/api/authentication](https://watchfor.io/docs/api/authentication).
+
+## Operations
+
+Monitors, incidents, status pages and hosts can be picked from a searchable list, pasted as a
+WatchFor dashboard URL, or given by ID. Lists that change over time (monitor types, locations,
+contact groups, live checks, alert metrics) are loaded from your account, so new monitor types
+and checks appear without a node update.
+
+| Resource | Operations |
+| --- | --- |
+| **Account** | Get (key scope and organization), Get Plan (limits and live usage), Get Summary (status counts, open incidents, expiring certificates and domains) |
+| **Activity** | Get Many (audit trail with search, entity and time filters) |
+| **Alert Rule** | Create, Delete, Get, Get Many, Update (metrics and operators loaded for the monitor's type) |
+| **Announcement** | Create, Delete, Get, Get Many, Update (post an update or resolve) |
+| **Contact** | Create, Delete, Get, Get Many, Update |
+| **Contact Group** | Create, Delete, Get, Get Many, Update |
+| **Diagnostic** | Diagnose Target (DNS, propagation, TLS, HTTP and ping from up to 3 regions in one call), Get Many (the 29 live checks with your remaining allowance), Run (one live check from a location you pick, or an automatic one) |
+| **Host** | Create (returns the agent token once), Delete, Get, Get Many, Get Metrics, Rotate Token |
+| **Incident** | Acknowledge, Exclude From Uptime, Get, Get Many, Get Post-Mortem, Get Stats, Include in Uptime, Mark as Maintenance, Resolve, Update Post-Mortem |
+| **Location** | Get Many |
+| **Maintenance Window** | Create, Delete, Get, Get Many, Update |
+| **Monitor** | Bulk Action (pause, resume or delete up to 100), Create (all 35 monitor types, config fields loaded per type), Delete, Get, Get Check, Get Checks (with per-location breakdown), Get Many, Get Types, Get Uptime, Pause, Resume, Run Check Now, Set Expected Change, Update |
+| **Notification** | Get Many (alert delivery log per channel, including failures) |
+| **On-Call Schedule** | Get Many (who is on call now, upcoming shifts) |
+| **Report** | Get (period report: uptime, incidents, MTTR, response times, insights), Get Schedules, Update Schedule |
+| **Status Page** | Create, Delete, Get, Get Many, Update |
+| **Status Page Component** | Create, Delete, Get, Get Many, Update |
+| **Third-Party Service** | Get, Get Many (services a status page component can mirror) |
+| **Variable** | Delete, Get Many, Set (organization variables and secrets that checks read) |
+
+Details that save time:
+
+- **Create monitor** loads the config fields of the selected type from WatchFor (method,
+  expected status codes, timeouts, keyword checks and so on). Add only the fields you need.
+  When the type comes from an expression, for example a spreadsheet column, put the config in
+  **Config (JSON)** instead.
+- **Locations** accept IDs from the list or, in an expression, plain names such as
+  `Frankfurt` or `London, United Kingdom`. An ambiguous name stops the node and lists the options.
+- **Get Many** operations have **Return All** and **Limit**; the node follows WatchFor's cursor
+  pages for you. Several Get operations have **Simplify**, which returns the fields most
+  workflows need; turn it off for the full object.
+- **Delete** operations return `{ "deleted": true, "id": "…" }` so the next node still runs.
+- **Idempotency Key** is available on creates and on actions such as Run Check Now: a workflow
+  retry with the same key does not create a second monitor or spend a second check.
+
+A few settings are not in the REST API and therefore not in the node: creating notification
+channels, changing on-call schedules and muting alerts stay in the WatchFor dashboard
+([full list](https://watchfor.io/docs/api#dashboard-only)).
+
+## Trigger
+
+**WatchFor Trigger** polls the API on the schedule you set (every minute or slower) and never
+emits the same event twice.
+
+| Event | Fires when | Filters |
+| --- | --- | --- |
+| Incident Opened | WatchFor opens a new incident (confirmed by your alert rules) | monitors, tags, severity |
+| Incident Acknowledged | someone acknowledges an open incident | monitors, tags, severity |
+| Incident Resolved | an incident is resolved, automatically or by a person | monitors, tags, severity |
+| Monitor Status Changed | a monitor moves between up, degraded, down, paused and unknown | monitors, tags, target statuses |
+| Certificate or Domain Expiring | a monitored TLS certificate or domain registration has fewer days left than you set | monitors, kind |
+
+How it behaves:
+
+- On activation it records where things stand and emits nothing, so old incidents are not
+  replayed. Expiry is the exception: a certificate already inside the window fires on the first
+  poll, once per expiry date.
+- An incident that opens and resolves between two polls is still reported.
+- Changing the event or its filters starts from a clean state.
+- **Fetch Test Event** returns the most recent matching event without changing the state, so
+  you can map fields before you activate the workflow.
+- Each item carries `event` (for example `incident.opened`) and `detected_at`, then the incident
+  or monitor fields. Turn off **Simplify** for the full API object.
+
+## Instant alerts with a webhook
+
+Polling needs no inbound connection. For delivery within seconds, use WatchFor's **Webhook**
+alert channel with an n8n **Webhook** node:
+
+1. In n8n, add a **Webhook** node: method `POST`, **Respond** `Immediately`, and under
+   **Options** turn on **Raw Body**. Activate the workflow and copy the production URL. It has
+   to be reachable from the internet; WatchFor refuses private and loopback addresses.
+2. In WatchFor, go to **Alerting → Channels & contacts → New channel → Webhook**, paste the URL,
+   set an **HMAC Secret**, and attach the contact groups whose monitors should report to it.
+   Channel setup is dashboard-only today.
+3. WatchFor sends `POST` with `Content-Type: application/json`,
+   `User-Agent: WatchFor-AlertManager/1.0` and, when a secret is set,
+   `X-WatchFor-Signature: sha256=<hex>`, an HMAC-SHA256 of the raw request body. Events are
+   `incident.firing` and `incident.resolved`; acknowledgements are not sent. A test send from
+   the dashboard has `incident.id` = `0`.
+
+Verify the signature before acting on the payload. Without a Code node:
+
+- **Crypto** node: Action `Hmac`, Type `SHA256`, **Binary File** on, Binary Property `data`,
+  Encoding `HEX`, Property Name `signature`, and a **Crypto** credential whose **Hmac Secret** is
+  the channel's secret.
+- **If** node: `{{ 'sha256=' + $json.signature }}` is equal to
+  `{{ $('Webhook').item.json.headers['x-watchfor-signature'] }}`.
+
+Hash the raw bytes, never a re-serialized `$json.body`: WatchFor's JSON escapes characters such
+as `<` and `>`, so a re-encoded body hashes differently.
+[`examples/webhook-alert-receiver.json`](examples/webhook-alert-receiver.json) is a ready
+workflow; every payload field is described in
+[watchfor.io/docs/notifications/webhooks](https://watchfor.io/docs/notifications/webhooks).
+
+## AI agents
+
+**The WatchFor node as a tool.** The node is `usableAsTool`: attach it to an n8n **AI Agent** as
+a tool, choose the operation, and let the model fill fields with `{{ $fromAI(...) }}`. Each
+operation carries a description written for the model.
+[`examples/is-it-down-agent.json`](examples/is-it-down-agent.json) gives an agent three tools:
+Diagnose Target, Get Many monitors and Get Many incidents.
+
+**No install: the MCP Client.** WatchFor runs an MCP server at `https://watchfor.io/api/mcp`.
+In n8n, add an **MCP Client Tool** (for an AI Agent) or an **MCP Client** node, choose
+`HTTP Streamable`, authentication `Bearer Auth` with your WatchFor API key, and you get
+WatchFor's MCP tools (summary, monitors, incidents, diagnostics and more). This also works on
+n8n Cloud. The difference: the community node gives fixed, reviewable operations with typed
+fields; MCP hands the model the whole tool list to choose from.
+
+## Example workflows
+
+Import any file from [`examples/`](examples) with **Workflows → Import from File**, then select
+your credentials in each node. The files contain no credentials or IDs.
+
+| File | What it does |
+| --- | --- |
+| [`incident-to-slack-and-jira.json`](examples/incident-to-slack-and-jira.json) | New critical incident → Slack message and a Jira issue; resolution → Slack follow-up |
+| [`weekly-sla-report-email.json`](examples/weekly-sla-report-email.json) | Every Monday: 7-day report → HTML table of uptime, incidents and MTTR → email |
+| [`bulk-create-monitors-from-sheet.json`](examples/bulk-create-monitors-from-sheet.json) | Rows from Google Sheets (name, type, target, interval, locations, tags) → one monitor per row |
+| [`deploy-maintenance-window.json`](examples/deploy-maintenance-window.json) | CI calls a webhook before a deploy → maintenance window for the tagged monitors; a second call ends it and runs a check |
+| [`is-it-down-agent.json`](examples/is-it-down-agent.json) | Chat → AI Agent with WatchFor tools answers "is example.com down?" with live checks |
+| [`expiry-digest.json`](examples/expiry-digest.json) | Certificate or domain within 30 days of expiry → Slack message |
+| [`webhook-alert-receiver.json`](examples/webhook-alert-receiver.json) | WatchFor Webhook channel → signature check → firing and resolved alerts to Slack |
+
+## Limits and errors
+
+- The API allows **60 requests per minute** per API key on every plan. When WatchFor answers
+  `429`, the node waits for `Retry-After` (up to 60 seconds) and retries up to three times. For
+  runs over hundreds of items, use **Loop Over Items** with a **Wait** node.
+- **Run Check Now** has its own budget, one per monitor per hour. When it is used up the node
+  stops at once and says when the next check is allowed.
+- Plan features: choosing the location of a live check and **Diagnose Target** need a paid plan;
+  post-mortems need Starter or above; hosts need a plan that includes hosts. See
+  [watchfor.io/pricing](https://watchfor.io/pricing). The REST API, the MCP server and the 29
+  live checks are on every plan, Free included.
+- Errors show WatchFor's own message, for example
+  `config.method: Invalid option: expected one of "GET"|"POST"|…`, plus a line on how to fix it.
+  With **On Error → Continue**, a failed item outputs `error` and `description` and the workflow
+  goes on.
+
+## Compatibility
+
+- Tested with self-hosted n8n **2.50.7** (Docker).
+- Uses node API version 1 and the `n8n-workflow` package n8n provides at runtime.
+- The nodes start at version 1. A change that could break existing workflows ships as a new
+  node version, so workflows built on version 1 keep working.
+
+## Development
+
+```bash
+npm install
+npm run lint      # n8n's community node rules (strict mode, n8n Cloud eligible)
+npm test          # unit tests, including a check of every request against WatchFor's OpenAPI spec
+npm run build
+npm run dev       # starts n8n with the node loaded and rebuilds on change (Docker or Podman)
+```
+
+`test/mock-server/server.mjs` is an in-memory WatchFor API that checks each request against the
+OpenAPI document. Point a credential's Base URL at it to try write operations without touching a
+real organization.
+
+Releases are published to npm from GitHub Actions with npm provenance
+([`publish.yml`](.github/workflows/publish.yml)), started by a version tag.
+
+## Resources
+
+- [WatchFor API docs](https://watchfor.io/docs/api) and the [OpenAPI spec](https://watchfor.io/openapi.json)
+- [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/)
+- [Changelog](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)

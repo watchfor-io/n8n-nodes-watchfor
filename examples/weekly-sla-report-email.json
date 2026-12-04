@@ -1,0 +1,135 @@
+{
+  "name": "WatchFor: weekly SLA report by email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly SLA report\nEvery Monday at 08:00: the 7-day WatchFor report (uptime, incidents, MTTR, per-monitor rows) becomes an HTML table and goes out by email.\n\nSet the WatchFor and SMTP credentials and the recipient address.",
+        "width": 400,
+        "height": 220
+      },
+      "id": "7053ee0f-a542-5348-b83a-38ab6e0d2cf9",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "cd07b5d0-5a17-5b51-828e-9557819ad9a5",
+      "name": "Every Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "report",
+        "operation": "get",
+        "period": "7d",
+        "reportOptions": {
+          "insights": true
+        }
+      },
+      "id": "1a8751ac-f165-5091-93a7-ed513e5ebe37",
+      "name": "Get 7-day report",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const report = $input.first().json;\nconst pct = (v) => (typeof v === 'number' ? v.toFixed(3) + ' %' : (v && typeof v.value === 'number' ? v.value.toFixed(3) + ' %' : 'n/a'));\nconst rows = (report.monitors || [])\n  .map((m) => `<tr><td>${m.name}</td><td>${m.type}</td><td>${pct(m.uptimePct)}</td><td>${m.incidents}</td><td>${m.avgMs ?? ''} ms</td></tr>`)\n  .join('');\nconst insights = (report.insights || []).map((i) => `<li>${i.text}</li>`).join('');\nconst html = `<h2>WatchFor report: ${report.meta?.period?.label ?? 'last 7 days'}</h2>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\">\n<tr><th>Monitor</th><th>Type</th><th>Uptime</th><th>Incidents</th><th>Avg response</th></tr>${rows}</table>\n${insights ? `<h3>Insights</h3><ul>${insights}</ul>` : ''}`;\nreturn [{ json: { subject: `WatchFor weekly report (${report.totalMonitors} monitors)`, html } }];"
+      },
+      "id": "c19d5fef-d4ab-5102-9d4b-053c87b6137b",
+      "name": "Build HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "reports@example.com",
+        "toEmail": "team@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "dc061100-0186-54d1-83fe-669c21c13e51",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Get 7-day report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get 7-day report": {
+      "main": [
+        [
+          {
+            "node": "Build HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

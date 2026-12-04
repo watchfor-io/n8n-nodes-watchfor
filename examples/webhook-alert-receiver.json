@@ -1,0 +1,250 @@
+{
+  "name": "WatchFor: webhook alert receiver with signature check",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Instant alerts from a WatchFor Webhook channel\n1. Activate this workflow and copy the production URL of **WatchFor webhook** (it must be reachable from the internet).\n2. In WatchFor: Alerting → Channels & contacts → New channel → Webhook. Paste the URL and set an HMAC secret.\n3. Put the same secret in the **Crypto** credential of **Compute signature**.\n\nThe signature is HMAC-SHA256 of the raw body, sent as `X-WatchFor-Signature: sha256=<hex>`. Raw Body must stay on.",
+        "width": 480,
+        "height": 300
+      },
+      "id": "d0538119-da1c-5edb-8c81-3ca40ff458fe",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "watchfor-alerts",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "cde2c458-2f01-574e-b026-076898f61165",
+      "name": "WatchFor webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "64c010da-7d51-569d-861d-c1b13aefcfc2"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "SHA256",
+        "encoding": "hex",
+        "dataPropertyName": "signature"
+      },
+      "id": "a18cdd76-3fba-551a-9fc7-6537f8c4b6a6",
+      "name": "Compute signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "815623cb-dce3-5430-90ec-12e5a375f775",
+              "leftValue": "={{ 'sha256=' + $json.signature }}",
+              "rightValue": "={{ $('WatchFor webhook').item.json.headers['x-watchfor-signature'] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "66e44aef-1621-5480-9228-6028b474bbc6",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2255c3f8-d048-5bc9-9b85-7507e76a797c",
+              "leftValue": "={{ $('WatchFor webhook').item.json.body.event }}",
+              "rightValue": "incident.firing",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26dbf383-efa8-51f1-bec7-f6395a7034bb",
+      "name": "Firing or resolved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        660,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:red_circle: {{ $('WatchFor webhook').item.json.body.enrichment.monitor_name }}: {{ $('WatchFor webhook').item.json.body.enrichment.root_cause || $('WatchFor webhook').item.json.body.incident.message }}\n{{ $('WatchFor webhook').item.json.body.enrichment.incident_url }}",
+        "otherOptions": {}
+      },
+      "id": "6e118bb3-6cf5-5935-ab83-32e90569bdf9",
+      "name": "Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        900,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:large_green_circle: {{ $('WatchFor webhook').item.json.body.enrichment.monitor_name }} recovered after {{ $('WatchFor webhook').item.json.body.incident.duration }}",
+        "otherOptions": {}
+      },
+      "id": "dccfe37e-3f98-5932-a8fd-cde0a4fd5f85",
+      "name": "Recovery to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "9e9809d3-81d1-52a2-9b99-e6001e0fe47a",
+      "name": "Ignore unsigned",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "WatchFor webhook": {
+      "main": [
+        [
+          {
+            "node": "Compute signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute signature": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Firing or resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignore unsigned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firing or resolved?": {
+      "main": [
+        [
+          {
+            "node": "Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recovery to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

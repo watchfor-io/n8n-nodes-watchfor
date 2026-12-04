@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# Cancel in-progress runs for the same branch or pull request.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (n8n community node rules, strict)
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Check the package contents
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e "
+            const files = require('./pack.json')[0].files.map((f) => f.path);
+            const required = ['dist/nodes/WatchFor/WatchFor.node.js', 'dist/nodes/WatchForTrigger/WatchForTrigger.node.js', 'dist/credentials/WatchForApi.credentials.js', 'README.md', 'LICENSE'];
+            const missing = required.filter((f) => !files.includes(f));
+            if (missing.length) { console.error('Missing from package:', missing); process.exit(1); }
+            const pkg = require('./package.json');
+            if (pkg.dependencies && Object.keys(pkg.dependencies).length) { console.error('Runtime dependencies are not allowed'); process.exit(1); }
+            console.log(files.length + ' files, no runtime dependencies');
+          "

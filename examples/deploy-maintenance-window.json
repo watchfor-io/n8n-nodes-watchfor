@@ -1,0 +1,189 @@
+{
+  "name": "WatchFor: maintenance window around a deploy",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Maintenance window around a deploy\nYour CI calls **POST /webhook/deploy-start** with `{\"tag\": \"api\", \"minutes\": 20}` before a rollout. WatchFor silences alerts for monitors with that tag (checks keep running). After the rollout CI calls **POST /webhook/deploy-finished** with `{\"windowId\": \"…\", \"tag\": \"api\"}`: the window is deleted and every tagged monitor gets a fresh check.",
+        "width": 440,
+        "height": 260
+      },
+      "id": "a2d5ec16-a261-563c-8467-a2b8e2aaf00d",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "deploy-start",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "221468e8-8ad0-5654-80c2-fa3b798a740a",
+      "name": "Deploy started",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "de774a6b-f32b-5adb-b416-ff2013dccd95"
+    },
+    {
+      "parameters": {
+        "resource": "maintenanceWindow",
+        "operation": "create",
+        "name": "=Deploy {{ $json.body.tag }} {{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+        "startsAt": "={{ $now.toISO() }}",
+        "durationMinutes": "={{ $json.body.minutes || 20 }}",
+        "additionalFields": {
+          "monitorTags": "={{ $json.body.tag }}",
+          "suppressAlerts": true,
+          "excludeFromSla": true
+        }
+      },
+      "id": "dc1db22b-81a7-58e9-8e9c-8cb75e2db39e",
+      "name": "Open maintenance window",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "deploy-finished",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "0f343e92-dbcd-546d-ab9d-2922dc52c1ec",
+      "name": "Deploy finished",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "251031cd-af94-5488-a838-2ecec2ddeb05"
+    },
+    {
+      "parameters": {
+        "resource": "maintenanceWindow",
+        "operation": "delete",
+        "maintenanceWindowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.body.windowId }}"
+        }
+      },
+      "id": "b447c281-7251-587b-b4fd-9a735770368a",
+      "name": "Close window",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "monitor",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "tag": "={{ $('Deploy finished').first().json.body.tag }}"
+        },
+        "simplify": true
+      },
+      "id": "4f8e6808-fae0-5cc7-9187-73775a76a7bc",
+      "name": "Tagged monitors",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "monitor",
+        "operation": "checkNow",
+        "monitorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        }
+      },
+      "id": "b5c700ec-c5c9-51a8-a87c-5406ca501a89",
+      "name": "Run check now",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Deploy started": {
+      "main": [
+        [
+          {
+            "node": "Open maintenance window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deploy finished": {
+      "main": [
+        [
+          {
+            "node": "Close window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close window": {
+      "main": [
+        [
+          {
+            "node": "Tagged monitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tagged monitors": {
+      "main": [
+        [
+          {
+            "node": "Run check now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

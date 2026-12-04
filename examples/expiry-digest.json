@@ -1,0 +1,92 @@
+{
+  "name": "WatchFor: certificate and domain expiry to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Expiry alerts\nOnce a day WatchFor is asked which monitored TLS certificates and domains expire within 30 days. Each one posts to Slack once per expiry date; a renewal resets it.",
+        "width": 400,
+        "height": 200
+      },
+      "id": "b037e65d-06b4-5a00-beb2-637181c7f9a9",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "event": "certificate.expiring",
+        "expiryDays": 30,
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyDay",
+              "hour": 9
+            }
+          ]
+        },
+        "filters": {
+          "kinds": [
+            "certificate",
+            "domain"
+          ]
+        }
+      },
+      "id": "69bdfe18-badc-5a61-b2d5-9ff57beae867",
+      "name": "Expiring within 30 days",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:hourglass: The {{ $json.kind }} for *{{ $json.target }}* expires in {{ $json.days_left }} days ({{ $json.expires_at.slice(0, 10) }}). Monitor: {{ $json.name }}",
+        "otherOptions": {}
+      },
+      "id": "6d67c295-8c10-5a48-b4f9-600b23fdc361",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Expiring within 30 days": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
