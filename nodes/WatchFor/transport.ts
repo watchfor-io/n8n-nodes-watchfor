@@ -102,6 +102,7 @@ export function buildApiError(
 	body: unknown,
 	headers: IDataObject | undefined,
 	itemIndex?: number,
+	endpoint = '',
 ): NodeApiError {
 	const envelope = (typeof body === 'object' && body !== null ? body : {}) as ApiErrorBody;
 	const code =
@@ -126,7 +127,15 @@ export function buildApiError(
 			: `WatchFor answered with HTTP ${statusCode}`);
 
 	let hint = HINTS[code] ?? '';
-	if (code === 'rate_limited') {
+	const isLiveCheck = endpoint.startsWith('/diagnostics/');
+	if (isLiveCheck && code === 'forbidden') {
+		hint =
+			'Your plan does not include this live check or choosing its location. Set Location to Automatic, or see https://watchfor.io/pricing.';
+	}
+	if (isLiveCheck && code === 'rate_limited') {
+		// Live checks have their own hourly allowance per check and a cap on distinct targets.
+		hint = `This live check's hourly allowance, or the hourly limit on distinct targets, is used up (about ${retryAfterSeconds(headers, 0)} seconds until it frees up). Diagnostic → Get Many shows what is left per check. In loops, use fewer targets per hour or add a Wait node.`;
+	} else if (code === 'rate_limited') {
 		const wait = retryAfterSeconds(headers, 0);
 		const nextAllowed = envelope.error?.next_allowed_at;
 		hint = nextAllowed
@@ -206,7 +215,7 @@ export async function watchForApiRequest(
 		}
 
 		if (statusCode >= 400 || statusCode === 0) {
-			throw buildApiError(this, statusCode, response.body, responseHeaders, options.itemIndex);
+			throw buildApiError(this, statusCode, response.body, responseHeaders, options.itemIndex, endpoint);
 		}
 
 		if (options.fullResponse) {

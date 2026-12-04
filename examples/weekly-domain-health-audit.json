@@ -1,0 +1,380 @@
+{
+  "name": "WatchFor: weekly domain, SSL and email health audit",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly domain health audit\nEvery Monday, four live checks run per domain: SSL certificate, DNS health, blacklists and email health (SPF, DKIM, DMARC). Results go to a sheet; the email lists only the domains with problems.\n\nAllowance: 4 checks per domain, each check with its own hourly allowance and an hourly cap on distinct targets (Diagnostic → Get Many shows both). On Pro, keep a run under about 20 domains or split the list over several hours.",
+        "width": 480,
+        "height": 300
+      },
+      "id": "c7ad0a80-7132-50c2-b9ab-3e842b51f01b",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "a14fb986-f192-5f4f-b502-6b0129b84b85",
+      "name": "Every Monday 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"domains\": [\"example.com\", \"example.org\"]\n}",
+        "options": {}
+      },
+      "id": "2de1218d-6e21-5dac-87f7-ac74aead2617",
+      "name": "Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "domains",
+        "options": {
+          "destinationFieldName": "domain"
+        }
+      },
+      "id": "6ac8d03c-f78d-5cd5-8421-4f24eff6fe33",
+      "name": "Split domains",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "e9cb606f-e11a-55dc-b1ca-9fc182ff7548",
+      "name": "One domain at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "ssl-check",
+        "target": "={{ $('One domain at a time').item.json.domain }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "fa095813-508a-52f0-b131-2b55d57de4f6",
+      "name": "SSL certificate",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        820,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "dns-health",
+        "target": "={{ $('One domain at a time').item.json.domain }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "88b4b508-298c-5293-8abe-6a3f93c0295d",
+      "name": "DNS health",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "blacklist",
+        "target": "={{ $('One domain at a time').item.json.domain }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "586e5b5e-6bad-5e7a-b9e5-162901f074f0",
+      "name": "Blacklists",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "email-health",
+        "target": "={{ $('One domain at a time').item.json.domain }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "9378c6e5-b5ae-593f-bebf-e229755604e5",
+      "name": "Email health",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Called once per domain inside the loop: turn the four check results into one row.\nconst domain = $('One domain at a time').first().json.domain;\nconst runs = {\n  'SSL certificate': $('SSL certificate').first().json,\n  'DNS health': $('DNS health').first().json,\n  'Blacklists': $('Blacklists').first().json,\n  'Email health': $('Email health').first().json,\n};\nconst problems = [];\nfor (const [label, run] of Object.entries(runs)) {\n  if (run.error && run.success === undefined) problems.push(`${label}: could not run (${run.error})`);\n  else if (run.success === false) problems.push(`${label}: ${run.error || 'failed'}`);\n  else if (['C', 'D', 'F'].includes(run.grade)) problems.push(`${label}: grade ${run.grade}`);\n}\nreturn [{ json: { domain, checked_at: new Date().toISOString(), problems: problems.join('; '), ok: problems.length === 0,\n  ssl_grade: runs['SSL certificate'].grade ?? null, dns_grade: runs['DNS health'].grade ?? null,\n  blacklist_ok: runs['Blacklists'].success ?? null, email_grade: runs['Email health'].grade ?? null } }];"
+      },
+      "id": "083cc7e3-ffa8-59ee-917a-1f2a48a0796d",
+      "name": "Collect row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5
+      },
+      "id": "53af97bf-51c1-5a64-a087-ed03ad8054c9",
+      "name": "Pause between domains",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1820,
+        120
+      ],
+      "webhookId": "0ea45fdc-54fb-52c5-9fa6-e4688418f175"
+    },
+    {
+      "parameters": {
+        "jsCode": "// After the loop: one email listing only the domains with problems.\nconst rows = $input.all().map((item) => item.json);\nconst bad = rows.filter((row) => !row.ok);\nconst html = bad.length\n  ? `<p>${bad.length} of ${rows.length} domains need attention:</p><ul>${bad.map((r) => `<li><b>${r.domain}</b>: ${r.problems}</li>`).join('')}</ul>`\n  : `<p>All ${rows.length} domains passed.</p>`;\nreturn [{ json: { problems: bad.length, total: rows.length, subject: bad.length ? `Domain audit: ${bad.length} need attention` : 'Domain audit: all clear', html } }];"
+      },
+      "id": "c9d5d8d0-d34a-558f-a1d2-946fc3078cc8",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "audit@example.com",
+        "toEmail": "ops@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "cfbe98e0-2a64-59e9-8ef0-e13ebe523850",
+      "name": "Email the problems",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1040,
+        -140
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:00": {
+      "main": [
+        [
+          {
+            "node": "Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domains": {
+      "main": [
+        [
+          {
+            "node": "Split domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split domains": {
+      "main": [
+        [
+          {
+            "node": "One domain at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One domain at a time": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SSL certificate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SSL certificate": {
+      "main": [
+        [
+          {
+            "node": "DNS health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DNS health": {
+      "main": [
+        [
+          {
+            "node": "Blacklists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blacklists": {
+      "main": [
+        [
+          {
+            "node": "Email health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email health": {
+      "main": [
+        [
+          {
+            "node": "Collect row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect row": {
+      "main": [
+        [
+          {
+            "node": "Pause between domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause between domains": {
+      "main": [
+        [
+          {
+            "node": "One domain at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary": {
+      "main": [
+        [
+          {
+            "node": "Email the problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -7,6 +7,8 @@ import {
 	parseJsonObject,
 	simplifyAnnouncement,
 	simplifyCheck,
+	simplifyDiagnosis,
+	simplifyDiagnosticRun,
 	simplifyHost,
 	simplifyIncident,
 	simplifyMaintenanceWindow,
@@ -518,10 +520,11 @@ const diagnostic: Record<string, Handler> = {
 			const [resolved] = await resolveLocations.call(this, i, [locationId]);
 			body.location_id = resolved;
 		}
-		return watchForApiRequest.call(this, 'POST', `/diagnostics/${enc(slug)}`, body, undefined, {
+		const response = await watchForApiRequest.call(this, 'POST', `/diagnostics/${enc(slug)}`, body, undefined, {
 			itemIndex: i,
 			idempotencyKey: idempotencyKey.call(this, i),
 		});
+		return simplifyIf.call(this, i, [response], simplifyDiagnosticRun)[0];
 	},
 
 	async diagnoseTarget(i) {
@@ -532,10 +535,11 @@ const diagnostic: Record<string, Handler> = {
 			max_locations: this.getNodeParameter('maxLocations', i, 3) as number,
 		};
 		if (locationIds.length) body.location_ids = locationIds;
-		return watchForApiRequest.call(this, 'POST', '/diagnostics/diagnose-target', body, undefined, {
+		const response = await watchForApiRequest.call(this, 'POST', '/diagnostics/diagnose-target', body, undefined, {
 			itemIndex: i,
 			idempotencyKey: idempotencyKey.call(this, i),
 		});
+		return simplifyIf.call(this, i, [response], simplifyDiagnosis)[0];
 	},
 };
 

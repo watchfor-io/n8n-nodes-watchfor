@@ -33,7 +33,13 @@ jobs:
       - name: Lint (n8n community node rules, strict)
         run: npm run lint
 
-      - name: Test
+      - name: Lint with zero warnings allowed
+        run: npx eslint . --max-warnings 0
+
+      - name: Typecheck
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Test (unit, OpenAPI fixture, description snapshots, examples)
         run: npm test
 
       - name: Build

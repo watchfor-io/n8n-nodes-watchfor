@@ -132,6 +132,6 @@ export const diagnosticFields: INodeProperties[] = [
 		'diagnoseTargetNotice',
 		'Diagnose Target needs a plan that can pick locations. Each underlying check spends its own allowance; a check your plan blocks comes back as "skipped" instead of failing the call.',
 	),
-	simplifyField(R, ['getAll']),
+	simplifyField(R, ['getAll', 'run', 'diagnoseTarget']),
 	idempotencyField(R, ['run', 'diagnoseTarget']),
 ];

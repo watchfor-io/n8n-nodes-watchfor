@@ -1,0 +1,395 @@
+{
+  "name": "WatchFor: wait for DNS propagation after a change",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## DNS propagation after a deploy\nPOST to **/webhook/dns-propagation** with `{\"domain\": \"example.com\", \"recordType\": \"A\", \"expected\": \"203.0.113.10\"}`. WatchFor asks resolvers from all probe locations; the workflow re-checks every 2 minutes until every location returns the same answer (and the expected value), or gives up after 10 attempts.\n\nEach attempt spends one unit of the dns-propagation hourly allowance.",
+        "width": 480,
+        "height": 280
+      },
+      "id": "82f963f7-06d6-5f8a-9d0f-fd927894443c",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dns-propagation",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "2ed810ae-e547-5318-a6d3-993a6afd0e8c",
+      "name": "DNS change made",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "67a1076c-c548-57e2-9a9a-cb0f8a0ff51c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5c4ab27-1d14-5345-adc1-ec05a4f324b7",
+              "name": "domain",
+              "value": "={{ $json.body ? $json.body.domain : $json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "90b45191-e13d-543f-ba56-2d10c29483e9",
+              "name": "recordType",
+              "value": "={{ ($json.body ? $json.body.recordType : $json.recordType) || 'A' }}",
+              "type": "string"
+            },
+            {
+              "id": "12fd9ab1-7893-5f5a-8612-5657eec9f9e7",
+              "name": "expected",
+              "value": "={{ ($json.body ? $json.body.expected : $json.expected) || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c04cdfd1-8900-54ac-8ceb-e20b83be7d89",
+              "name": "attempt",
+              "value": "={{ ($json.attempt || 0) + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "221f8886-a9e9-57db-8391-9915af02b706",
+      "name": "Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "dns-propagation",
+        "target": "={{ $json.domain }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "={{ JSON.stringify({ recordType: $json.recordType }) }}",
+        "simplify": true
+      },
+      "id": "dc4bec0b-a285-5ff1-bbd8-c711771d2703",
+      "name": "DNS propagation",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare the answers every probe location got. Propagated = all locations that answered agree\n// and, when an expected value was given, the answer contains it.\nconst run = $input.first().json;\nconst request = $('Request').first().json;\nconst expected = String(request.expected || '').trim();\nconst results = (run.result && run.result.results) || [];\nconst answers = results\n  .filter((r) => r.status === 'responded')\n  .map((r) => ((r.result && r.result.response && r.result.response.records) || [])\n    .map((rec) => rec.address || rec.value || rec.target || rec.exchange || JSON.stringify(rec)).sort().join(','));\nconst distinct = [...new Set(answers)];\nconst consistent = answers.length > 0 && distinct.length === 1;\nconst matches = !expected || (distinct[0] || '').split(',').includes(expected);\nreturn [{ json: {\n  domain: request.domain, record_type: request.recordType, attempt: request.attempt,\n  locations_answered: answers.length, distinct_answers: distinct.length, answer: distinct[0] || null,\n  propagated: consistent && matches,\n} }];"
+      },
+      "id": "ea415566-ed57-5a59-852a-fe0a63f75c2a",
+      "name": "Compare answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fd26c224-a5e7-5d71-a3c8-eefc40a86a84",
+              "leftValue": "={{ $json.propagated }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "08258a4c-1fcd-5063-875d-763987e4c40e",
+      "name": "Propagated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:white_check_mark: {{ $json.domain }} {{ $json.record_type }} = {{ $json.answer }} everywhere ({{ $json.locations_answered }} locations, attempt {{ $json.attempt }})",
+        "otherOptions": {}
+      },
+      "id": "fbc4151f-4ed7-583d-9bb9-ffec538e18a0",
+      "name": "Notify: propagated",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "04e7b1be-0a90-5247-bd81-adcf721ceb17",
+              "leftValue": "={{ $json.attempt }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b72e6aaa-0662-5f9a-b34c-55aa4374c778",
+      "name": "Give up after 10?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1100,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:warning: {{ $json.domain }} {{ $json.record_type }} still differs across locations after {{ $json.attempt }} checks ({{ $json.distinct_answers }} different answers)",
+        "otherOptions": {}
+      },
+      "id": "65b7af4d-54aa-5a66-9620-401b979a6668",
+      "name": "Notify: not propagated",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1320,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "minutes"
+      },
+      "id": "ecf20262-68dd-5a74-bdaf-79b5e70bfd7a",
+      "name": "Wait 2 minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        220
+      ],
+      "webhookId": "138fe76c-8218-58b0-8cac-70ec4aeebc74"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2402d817-73ab-5efc-b7a0-d2169cb04210",
+              "name": "domain",
+              "value": "={{ $('Request').item.json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "03da7a02-b4f8-565d-ac30-e7c56fe5f0ad",
+              "name": "recordType",
+              "value": "={{ $('Request').item.json.recordType }}",
+              "type": "string"
+            },
+            {
+              "id": "bb26fa76-5475-53de-8698-6d1ce4d32df1",
+              "name": "expected",
+              "value": "={{ $('Request').item.json.expected }}",
+              "type": "string"
+            },
+            {
+              "id": "8aeef44f-9959-56f6-86e5-8d5d6d7f561b",
+              "name": "attempt",
+              "value": "={{ $json.attempt }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1f16c4e-b765-5dea-b2c3-3b5b59afac3a",
+      "name": "Next attempt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "DNS change made": {
+      "main": [
+        [
+          {
+            "node": "Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request": {
+      "main": [
+        [
+          {
+            "node": "DNS propagation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DNS propagation": {
+      "main": [
+        [
+          {
+            "node": "Compare answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare answers": {
+      "main": [
+        [
+          {
+            "node": "Propagated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Propagated?": {
+      "main": [
+        [
+          {
+            "node": "Notify: propagated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Give up after 10?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Give up after 10?": {
+      "main": [
+        [
+          {
+            "node": "Notify: not propagated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 2 minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Next attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next attempt": {
+      "main": [
+        [
+          {
+            "node": "Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

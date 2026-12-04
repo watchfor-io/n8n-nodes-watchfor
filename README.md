@@ -69,7 +69,7 @@ and checks appear without a node update.
 | **Announcement** | Create, Delete, Get, Get Many, Update (post an update or resolve) |
 | **Contact** | Create, Delete, Get, Get Many, Update |
 | **Contact Group** | Create, Delete, Get, Get Many, Update |
-| **Diagnostic** | Diagnose Target (DNS, propagation, TLS, HTTP and ping from up to 3 regions in one call), Get Many (the 29 live checks with your remaining allowance), Run (one live check from a location you pick, or an automatic one) |
+| **Diagnostic** | Diagnose Target (DNS, propagation, TLS, HTTP and ping from up to 3 regions in one call), Get Many (the 29 live checks with your remaining allowance), Run (one live check from a location you pick, or an automatic one; the check list and each check's options load from WatchFor; Simplify returns the verdict, grade, location and result) |
 | **Host** | Create (returns the agent token once), Delete, Get, Get Many, Get Metrics, Rotate Token |
 | **Incident** | Acknowledge, Exclude From Uptime, Get, Get Many, Get Post-Mortem, Get Stats, Include in Uptime, Mark as Maintenance, Resolve, Update Post-Mortem |
 | **Location** | Get Many |
@@ -176,7 +176,8 @@ fields; MCP hands the model the whole tool list to choose from.
 ## Example workflows
 
 Import any file from [`examples/`](examples) with **Workflows → Import from File**, then select
-your credentials in each node. The files contain no credentials or IDs.
+your credentials in each node. The files contain no credentials or IDs. Every example was run in
+n8n 2.50.7 against the WatchFor API before release, with notifications swapped for no-op nodes.
 
 | File | What it does |
 | --- | --- |
@@ -186,6 +187,9 @@ your credentials in each node. The files contain no credentials or IDs.
 | [`deploy-maintenance-window.json`](examples/deploy-maintenance-window.json) | CI calls a webhook before a deploy → maintenance window for the tagged monitors; a second call ends it and runs a check |
 | [`is-it-down-agent.json`](examples/is-it-down-agent.json) | Chat → AI Agent with WatchFor tools answers "is example.com down?" with live checks |
 | [`expiry-digest.json`](examples/expiry-digest.json) | Certificate or domain within 30 days of expiry → Slack message |
+| [`incident-enrichment.json`](examples/incident-enrichment.json) | New critical incident → HTTP headers, TLS grade and DNS lookup on the monitor's target from the probe fleet → one Slack message with the evidence |
+| [`weekly-domain-health-audit.json`](examples/weekly-domain-health-audit.json) | Every Monday: SSL, DNS health, blacklist and email-health checks per domain, one at a time → email listing only the problems |
+| [`dns-propagation-check.json`](examples/dns-propagation-check.json) | After a DNS change: ask resolvers in every probe location, re-check every 2 minutes until they agree or 10 attempts pass → Slack |
 | [`webhook-alert-receiver.json`](examples/webhook-alert-receiver.json) | WatchFor Webhook channel → signature check → firing and resolved alerts to Slack |
 
 ## Limits and errors
@@ -195,6 +199,11 @@ your credentials in each node. The files contain no credentials or IDs.
   runs over hundreds of items, use **Loop Over Items** with a **Wait** node.
 - **Run Check Now** has its own budget, one per monitor per hour. When it is used up the node
   stops at once and says when the next check is allowed.
+- **Live checks** (Diagnostic → Run and Diagnose Target) send real traffic from WatchFor's probe
+  IPs and spend an hourly allowance per check, plus an hourly cap on distinct targets.
+  **Diagnostic → Get Many** shows what is left for each check. When an allowance is used up the
+  node says so and when it frees up; in loops, check fewer targets per hour or spread them out.
+  A check that runs and finds a problem is a normal result with `success: false`.
 - Plan features: choosing the location of a live check and **Diagnose Target** need a paid plan;
   post-mortems need Starter or above; hosts need a plan that includes hosts. See
   [watchfor.io/pricing](https://watchfor.io/pricing). The REST API, the MCP server and the 29
@@ -221,9 +230,15 @@ npm run build
 npm run dev       # starts n8n with the node loaded and rebuilds on change (Docker or Podman)
 ```
 
-`test/mock-server/server.mjs` is an in-memory WatchFor API that checks each request against the
-OpenAPI document. Point a credential's Base URL at it to try write operations without touching a
-real organization.
+- `npm run test:contract` checks every request the node can send against the live
+  `https://watchfor.io/openapi.json` (CI runs it on pull requests and weekly).
+- `npm run smoke` installs the packed node into a throwaway n8n container and runs read and write
+  workflows (`SMOKE_MOCK=1` uses the bundled mock API; see
+  [`scripts/smoke/README.md`](scripts/smoke/README.md)).
+- `test/mock-server/server.mjs` is an in-memory WatchFor API that checks each request against the
+  OpenAPI document.
+- [`QUALITY.md`](QUALITY.md) is the quality bar: verification rules, UX and AI-tool rules,
+  error cases, the versioning policy and the release checklist.
 
 Releases are published to npm from GitHub Actions with npm provenance
 ([`publish.yml`](.github/workflows/publish.yml)), started by a version tag.

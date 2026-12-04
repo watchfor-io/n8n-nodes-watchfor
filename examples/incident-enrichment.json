@@ -1,0 +1,274 @@
+{
+  "name": "WatchFor: enrich a new incident with live checks",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Incident enrichment with live checks\nWhen a critical incident opens, WatchFor runs three live checks on the monitor's target from its probe fleet (HTTP headers, TLS grade, DNS lookup) and posts one Slack message with the incident and what the checks see right now.\n\nEach check spends one unit of its hourly allowance (Diagnostic → Get Many shows what is left). A check that cannot run is reported in the message instead of stopping the workflow.",
+        "width": 460,
+        "height": 280
+      },
+      "id": "d5ecd92c-08fc-5df8-8520-2f3d7b481d8b",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "event": "incident.opened",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "severities": [
+            "critical"
+          ]
+        },
+        "simplify": true
+      },
+      "id": "c5e09ffd-b846-54d5-bb50-fcc1efc6fcb5",
+      "name": "New critical incident",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "monitor",
+        "operation": "get",
+        "monitorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.monitor_id }}"
+        },
+        "simplify": true
+      },
+      "id": "fd7c7293-590d-5f1b-a4fe-18e9928e7fb6",
+      "name": "Get monitor",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The monitor's target can be a URL, host:port or a plain domain. Derive what each check needs.\nreturn $input.all().map((item, index) => {\n  const target = String(item.json.target || '');\n  // No URL class in the Code node sandbox: strip the scheme, the path and the port by hand.\n  const host = target.replace(/^[a-z][a-z0-9+.-]*:\\/\\//i, '').split(/[/?#]/)[0].replace(/:\\d+$/, '');\n  const url = target.startsWith('http') ? target : `https://${host}`;\n  // pairedItem keeps $('Host and URL').item working in the nodes after the checks\n  return { json: { ...item.json, host, url }, pairedItem: { item: index } };\n});"
+      },
+      "id": "7568ef55-ae08-5421-b4b4-65201adfdf18",
+      "name": "Host and URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "http-headers",
+        "target": "={{ $json.url }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "8c1fc371-835d-531e-b423-1689098eaf90",
+      "name": "HTTP headers",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "tls-grade",
+        "target": "={{ $('Host and URL').item.json.host }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "5dfbc057-a0b5-5710-aac9-7e65e87f7754",
+      "name": "TLS grade",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "dns-lookup",
+        "target": "={{ $('Host and URL').item.json.host }}",
+        "locationId": "",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "7ddebc58-8edc-533f-a920-c048fb66277c",
+      "name": "DNS lookup",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message with the incident and what the three live checks saw right now.\nconst incident = $('New critical incident').first().json;\nconst checks = [\n  ['HTTP headers', $('HTTP headers').first().json],\n  ['TLS grade', $('TLS grade').first().json],\n  ['DNS lookup', $('DNS lookup').first().json],\n];\nconst lines = checks.map(([label, run]) => {\n  if (run.error && run.success === undefined) return `• ${label}: could not run (${run.error})`;\n  const grade = run.grade ? ` grade ${run.grade}` : '';\n  const where = run.location ? ` from ${run.location}` : '';\n  return `• ${label}: ${run.success ? 'ok' : 'FAILED'}${grade}${where}${run.error ? ` (${run.error})` : ''}`;\n});\nconst text = [\n  `:red_circle: *${incident.monitor_name}*: ${incident.message}`,\n  `Incident #${incident.id}, started ${incident.started_at}`,\n  'Live checks right now:',\n  ...lines,\n  `https://watchfor.io/dashboard/organization/incidents/${incident.id}`,\n].join('\\n');\nreturn [{ json: { text, checks: Object.fromEntries(checks) } }];"
+      },
+      "id": "3eea4a48-96b1-5832-8376-59ff25213f3d",
+      "name": "Build message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "f792ffe5-08e4-5cfd-8298-73f42d61a745",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1540,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New critical incident": {
+      "main": [
+        [
+          {
+            "node": "Get monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get monitor": {
+      "main": [
+        [
+          {
+            "node": "Host and URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Host and URL": {
+      "main": [
+        [
+          {
+            "node": "HTTP headers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP headers": {
+      "main": [
+        [
+          {
+            "node": "TLS grade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TLS grade": {
+      "main": [
+        [
+          {
+            "node": "DNS lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DNS lookup": {
+      "main": [
+        [
+          {
+            "node": "Build message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build message": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -35,7 +35,9 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"release": "n8n-node release",
-		"prepublishOnly": "n8n-node prerelease"
+		"prepublishOnly": "n8n-node prerelease",
+		"test:contract": "WATCHFOR_OPENAPI_URL=https://watchfor.io/openapi.json vitest run test/contract.test.ts",
+		"smoke": "bash scripts/smoke/run.sh"
 	},
 	"files": [
 		"dist",

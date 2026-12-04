@@ -1,0 +1,6106 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`node and credential descriptions > WatchFor API credential 1`] = `
+{
+  "authenticate": {
+    "properties": {
+      "headers": {
+        "Authorization": "=Bearer {{$credentials.apiKey}}",
+      },
+    },
+    "type": "generic",
+  },
+  "displayName": "WatchFor API",
+  "documentationUrl": "https://watchfor.io/docs/api/authentication",
+  "name": "watchForApi",
+  "properties": [
+    {
+      "default": "",
+      "description": "Create a key in WatchFor under Settings → API keys (owners and admins). A read key can run the Get operations; create, update, delete, acknowledge, resolve and live diagnostics need a key with the write scope.",
+      "displayName": "API Key",
+      "name": "apiKey",
+      "placeholder": "wf_live_…",
+      "required": true,
+      "type": "string",
+      "typeOptions": {
+        "password": true,
+      },
+    },
+    {
+      "default": "https://watchfor.io/api/v1",
+      "description": "The WatchFor API address. Keep the default unless you were given another one.",
+      "displayName": "Base URL",
+      "name": "baseUrl",
+      "type": "string",
+    },
+  ],
+  "test": {
+    "request": {
+      "baseURL": "={{$credentials.baseUrl || "https://watchfor.io/api/v1"}}",
+      "method": "GET",
+      "url": "/me",
+    },
+  },
+}
+`;
+
+exports[`node and credential descriptions > WatchFor Trigger node 1`] = `
+{
+  "credentials": [
+    {
+      "name": "watchForApi",
+      "required": true,
+    },
+  ],
+  "defaults": {
+    "name": "WatchFor Trigger",
+  },
+  "description": "Starts the workflow when a WatchFor incident opens, is acknowledged or resolved, a monitor changes status, or a certificate or domain is close to expiry",
+  "displayName": "WatchFor Trigger",
+  "group": [
+    "trigger",
+  ],
+  "icon": {
+    "dark": "file:watchfor.dark.svg",
+    "light": "file:watchfor.svg",
+  },
+  "inputs": [],
+  "name": "watchForTrigger",
+  "outputs": [
+    "main",
+  ],
+  "polling": true,
+  "properties": [
+    {
+      "default": "incident.opened",
+      "displayName": "Event",
+      "name": "event",
+      "noDataExpression": true,
+      "options": [
+        {
+          "description": "A monitored TLS certificate or domain registration expires within the days you set",
+          "name": "Certificate or Domain Expiring",
+          "value": "certificate.expiring",
+        },
+        {
+          "description": "Someone acknowledged an open incident",
+          "name": "Incident Acknowledged",
+          "value": "incident.acknowledged",
+        },
+        {
+          "description": "A new incident was opened (confirmed by WatchFor's alert rules)",
+          "name": "Incident Opened",
+          "value": "incident.opened",
+        },
+        {
+          "description": "An incident was resolved, automatically or by a person",
+          "name": "Incident Resolved",
+          "value": "incident.resolved",
+        },
+        {
+          "description": "A monitor moved between up, degraded, down, paused and unknown",
+          "name": "Monitor Status Changed",
+          "value": "monitor.status_changed",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "displayName": "This trigger checks the WatchFor API on the schedule above and never emits the same event twice. For delivery within seconds, add a Webhook alert channel in WatchFor that points to an n8n Webhook node; the node docs show how.",
+      "name": "pollingNotice",
+      "type": "notice",
+    },
+    {
+      "default": 14,
+      "description": "Fire when fewer days than this are left. Each certificate or domain fires once per expiry date; a renewal resets it. Covers the ten soonest expiries in the organization.",
+      "displayName": "Days Before Expiry",
+      "displayOptions": {
+        "show": {
+          "event": [
+            "certificate.expiring",
+          ],
+        },
+      },
+      "name": "expiryDays",
+      "type": "number",
+      "typeOptions": {
+        "maxValue": 365,
+        "minValue": 0,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "name": "filters",
+      "options": [
+        {
+          "default": [
+            "certificate",
+            "domain",
+          ],
+          "displayName": "Kinds",
+          "displayOptions": {
+            "show": {
+              "/event": [
+                "certificate.expiring",
+              ],
+            },
+          },
+          "name": "kinds",
+          "options": [
+            {
+              "name": "Certificate",
+              "value": "certificate",
+            },
+            {
+              "name": "Domain",
+              "value": "domain",
+            },
+          ],
+          "type": "multiOptions",
+        },
+        {
+          "default": [],
+          "description": "Only events of these monitors. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Monitor Names or IDs",
+          "name": "monitorIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitors",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Only events of monitors that carry at least one of these tags.",
+          "displayName": "Monitor Tags",
+          "displayOptions": {
+            "hide": {
+              "/event": [
+                "certificate.expiring",
+              ],
+            },
+          },
+          "name": "tags",
+          "placeholder": "e.g. prod, api",
+          "type": "string",
+        },
+        {
+          "default": [],
+          "description": "Only incidents with these severities. Leave empty for all.",
+          "displayName": "Severities",
+          "displayOptions": {
+            "show": {
+              "/event": [
+                "incident.opened",
+                "incident.acknowledged",
+                "incident.resolved",
+              ],
+            },
+          },
+          "name": "severities",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Warning",
+              "value": "warning",
+            },
+          ],
+          "type": "multiOptions",
+        },
+        {
+          "default": [],
+          "description": "Only changes into these statuses. Leave empty for all.",
+          "displayName": "To Statuses",
+          "displayOptions": {
+            "show": {
+              "/event": [
+                "monitor.status_changed",
+              ],
+            },
+          },
+          "name": "toStatuses",
+          "options": [
+            {
+              "name": "Degraded",
+              "value": "degraded",
+            },
+            {
+              "name": "Down",
+              "value": "down",
+            },
+            {
+              "name": "Paused",
+              "value": "paused",
+            },
+            {
+              "name": "Unknown",
+              "value": "unknown",
+            },
+            {
+              "name": "Up",
+              "value": "up",
+            },
+          ],
+          "type": "multiOptions",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "hide": {
+          "event": [
+            "certificate.expiring",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+  ],
+  "subtitle": "={{$parameter["event"]}}",
+  "version": [
+    1,
+  ],
+}
+`;
+
+exports[`node and credential descriptions > WatchFor node 1`] = `
+{
+  "credentials": [
+    {
+      "name": "watchForApi",
+      "required": true,
+    },
+  ],
+  "defaults": {
+    "name": "WatchFor",
+  },
+  "description": "Uptime and infrastructure monitoring: manage monitors, incidents, alert rules, live diagnostics, maintenance windows, status pages and hosts in WatchFor",
+  "displayName": "WatchFor",
+  "group": [
+    "output",
+  ],
+  "icon": {
+    "dark": "file:watchfor.dark.svg",
+    "light": "file:watchfor.svg",
+  },
+  "inputs": [
+    "main",
+  ],
+  "name": "watchFor",
+  "outputs": [
+    "main",
+  ],
+  "properties": [
+    {
+      "default": "monitor",
+      "displayName": "Resource",
+      "name": "resource",
+      "noDataExpression": true,
+      "options": [
+        {
+          "name": "Account",
+          "value": "account",
+        },
+        {
+          "name": "Activity",
+          "value": "activity",
+        },
+        {
+          "name": "Alert Rule",
+          "value": "alertRule",
+        },
+        {
+          "name": "Announcement",
+          "value": "announcement",
+        },
+        {
+          "name": "Contact",
+          "value": "contact",
+        },
+        {
+          "name": "Contact Group",
+          "value": "contactGroup",
+        },
+        {
+          "name": "Diagnostic",
+          "value": "diagnostic",
+        },
+        {
+          "name": "Host",
+          "value": "host",
+        },
+        {
+          "name": "Incident",
+          "value": "incident",
+        },
+        {
+          "name": "Location",
+          "value": "location",
+        },
+        {
+          "name": "Maintenance Window",
+          "value": "maintenanceWindow",
+        },
+        {
+          "name": "Monitor",
+          "value": "monitor",
+        },
+        {
+          "name": "Notification",
+          "value": "notification",
+        },
+        {
+          "name": "On-Call Schedule",
+          "value": "onCallSchedule",
+        },
+        {
+          "name": "Report",
+          "value": "report",
+        },
+        {
+          "name": "Status Page",
+          "value": "statusPage",
+        },
+        {
+          "name": "Status Page Component",
+          "value": "statusPageComponent",
+        },
+        {
+          "name": "Third-Party Service",
+          "value": "thirdPartyService",
+        },
+        {
+          "name": "Variable",
+          "value": "variable",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "getSummary",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "account",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get the account",
+          "description": "Identify the API key: its organization and scope (read or write)",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get the plan and usage",
+          "description": "Get the current plan, its limits and live usage (monitors, hosts, status pages, API requests per minute)",
+          "name": "Get Plan",
+          "value": "getPlan",
+        },
+        {
+          "action": "Get the organization summary",
+          "description": "Get a one-call snapshot: monitor status counts, open incidents, maintenance, hosts and expiring certificates and domains",
+          "name": "Get Summary",
+          "value": "getSummary",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "activity",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get many activity entries",
+          "description": "Retrieve the audit trail of the organization: who changed what, and when",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "activity",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "activity",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "activity",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "",
+          "description": "Only entries about this object, e.g. a monitor ID",
+          "displayName": "Entity ID",
+          "name": "entity_id",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Entity Type",
+          "name": "entity_type",
+          "placeholder": "e.g. monitor",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Free-text search over action, actor and change details",
+          "displayName": "Search",
+          "name": "q",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Since",
+          "name": "since",
+          "type": "dateTime",
+        },
+        {
+          "default": "",
+          "displayName": "Until",
+          "name": "until",
+          "type": "dateTime",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create an alert rule",
+          "description": "Create an alert rule on a monitor, e.g. open a critical incident when the HTTP status code is not 2xx",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete an alert rule",
+          "description": "Delete an alert rule permanently. System rules cannot be deleted.",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get an alert rule",
+          "description": "Retrieve an alert rule",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many alert rules",
+          "description": "Retrieve the alert rules of a monitor",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update an alert rule",
+          "description": "Update an alert rule, or enable or disable it",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The monitor to use",
+      "displayName": "Monitor",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "delete",
+            "get",
+            "getAll",
+            "update",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchMonitors",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/monitors/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/monitors/23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/monitors/…",
+                "regex": "^https?://[^/]+/dashboard/organization/monitors/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "monitorId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The alert rule of the monitor",
+      "displayName": "Alert Rule",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchAlertRules",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "alertRuleId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Metrics and operators are loaded for the selected monitor's type, with the exact strings the alerting engine expects. Monitor → Get Types lists them with example values.",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "update",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "alertRuleNotice",
+      "type": "notice",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. Status code not 2xx",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "What the rule evaluates. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Metric Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "metric",
+      "required": true,
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsDependsOn": [
+          "monitorId.value",
+        ],
+        "loadOptionsMethod": "getAlertMetrics",
+      },
+    },
+    {
+      "default": "",
+      "description": "Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>",
+      "displayName": "Operator Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "operator",
+      "required": true,
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsDependsOn": [
+          "monitorId.value",
+        ],
+        "loadOptionsMethod": "getAlertOperators",
+      },
+    },
+    {
+      "default": "",
+      "description": "Threshold to compare with, as text. Examples: false for Up / Down, 2000 for response time in ms, ["2xx","3xx"] for status code groups.",
+      "displayName": "Value",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "value",
+      "placeholder": "e.g. false",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": "",
+          "description": "Who is notified. Leave empty to use the monitor's contact groups. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Name or ID",
+          "name": "contactGroupId",
+          "type": "options",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": 0,
+          "description": "The condition must hold for this long before the rule fires",
+          "displayName": "Duration Window (Seconds)",
+          "name": "durationWindow",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 0,
+          },
+        },
+        {
+          "default": 1,
+          "description": "Consecutive failing checks before the rule fires",
+          "displayName": "Failure Threshold",
+          "name": "failureThreshold",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": 1,
+          "description": "How many locations must see the failure before the rule fires",
+          "displayName": "Min Failed Locations",
+          "name": "minFailedProbes",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": [],
+          "description": "Only evaluate checks from these regions. Leave empty for all.",
+          "displayName": "Regions",
+          "name": "regions",
+          "options": [
+            {
+              "name": "Africa",
+              "value": "africa",
+            },
+            {
+              "name": "Asia",
+              "value": "asia",
+            },
+            {
+              "name": "Europe",
+              "value": "europe",
+            },
+            {
+              "name": "Middle East",
+              "value": "middle-east",
+            },
+            {
+              "name": "North America",
+              "value": "north-america",
+            },
+            {
+              "name": "Oceania",
+              "value": "oceania",
+            },
+            {
+              "name": "South America",
+              "value": "south-america",
+            },
+          ],
+          "type": "multiOptions",
+        },
+        {
+          "default": "critical",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "description": "Counts as downtime",
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "description": "Degraded, not downtime",
+              "name": "Warning",
+              "value": "warning",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "alertRule",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": "",
+          "description": "Who is notified. Leave empty to use the monitor's contact groups. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Name or ID",
+          "name": "contactGroupId",
+          "type": "options",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": 0,
+          "description": "The condition must hold for this long before the rule fires",
+          "displayName": "Duration Window (Seconds)",
+          "name": "durationWindow",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 0,
+          },
+        },
+        {
+          "default": 1,
+          "description": "Consecutive failing checks before the rule fires",
+          "displayName": "Failure Threshold",
+          "name": "failureThreshold",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": 1,
+          "description": "How many locations must see the failure before the rule fires",
+          "displayName": "Min Failed Locations",
+          "name": "minFailedProbes",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": [],
+          "description": "Only evaluate checks from these regions. Leave empty for all.",
+          "displayName": "Regions",
+          "name": "regions",
+          "options": [
+            {
+              "name": "Africa",
+              "value": "africa",
+            },
+            {
+              "name": "Asia",
+              "value": "asia",
+            },
+            {
+              "name": "Europe",
+              "value": "europe",
+            },
+            {
+              "name": "Middle East",
+              "value": "middle-east",
+            },
+            {
+              "name": "North America",
+              "value": "north-america",
+            },
+            {
+              "name": "Oceania",
+              "value": "oceania",
+            },
+            {
+              "name": "South America",
+              "value": "south-america",
+            },
+          ],
+          "type": "multiOptions",
+        },
+        {
+          "default": "critical",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "description": "Counts as downtime",
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "description": "Degraded, not downtime",
+              "name": "Warning",
+              "value": "warning",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": true,
+          "description": "Whether the rule is evaluated",
+          "displayName": "Enabled",
+          "name": "enabled",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "displayName": "Metric",
+          "name": "metric",
+          "placeholder": "e.g. response_time_ms",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Operator",
+          "name": "operator",
+          "placeholder": "e.g. >",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Value",
+          "name": "value",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": "create",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create an announcement",
+          "description": "Publish an incident announcement on a status page",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete an announcement",
+          "description": "Remove an announcement from the public page",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get an announcement",
+          "description": "Retrieve an announcement with its updates",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many announcements",
+          "description": "Retrieve a list of announcements of a status page, newest first",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update an announcement",
+          "description": "Post an update (message and status; Resolved closes it) and/or edit the title, severity and affected components",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The status page to use",
+      "displayName": "Status Page",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "delete",
+            "get",
+            "getAll",
+            "update",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchStatusPages",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/status-pages/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/status-pages/0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/status-pages/…",
+                "regex": "^https?://[^/]+/dashboard/organization/status-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "statusPageId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The announcement on the status page",
+      "displayName": "Announcement",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchAnnouncements",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "announcementId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Title",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "title",
+      "placeholder": "e.g. Elevated API error rates",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "The first update shown on the status page",
+      "displayName": "Message",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "body",
+      "placeholder": "e.g. We are looking into failed API requests in the EU region.",
+      "required": true,
+      "type": "string",
+      "typeOptions": {
+        "rows": 4,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Components shown as affected. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Affected Component Names or IDs",
+          "name": "affectedComponentIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsDependsOn": [
+              "statusPageId.value",
+            ],
+            "loadOptionsMethod": "getStatusPageComponents",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated monitor IDs shown as affected",
+          "displayName": "Affected Monitor IDs",
+          "name": "affectedMonitorIds",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "minor",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Major",
+              "value": "major",
+            },
+            {
+              "name": "Minor",
+              "value": "minor",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "investigating",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Identified",
+              "value": "identified",
+            },
+            {
+              "name": "Investigating",
+              "value": "investigating",
+            },
+            {
+              "name": "Monitoring",
+              "value": "monitoring",
+            },
+            {
+              "description": "Closes the announcement",
+              "name": "Resolved",
+              "value": "resolved",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": "",
+      "description": "Posts a new update on the announcement. Leave empty to only edit fields.",
+      "displayName": "Update Message",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "body",
+      "placeholder": "e.g. A fix is rolling out.",
+      "type": "string",
+      "typeOptions": {
+        "rows": 4,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Components shown as affected. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Affected Component Names or IDs",
+          "name": "affectedComponentIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsDependsOn": [
+              "statusPageId.value",
+            ],
+            "loadOptionsMethod": "getStatusPageComponents",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated monitor IDs shown as affected",
+          "displayName": "Affected Monitor IDs",
+          "name": "affectedMonitorIds",
+          "type": "string",
+        },
+        {
+          "default": "minor",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Major",
+              "value": "major",
+            },
+            {
+              "name": "Minor",
+              "value": "minor",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "investigating",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Identified",
+              "value": "identified",
+            },
+            {
+              "name": "Investigating",
+              "value": "investigating",
+            },
+            {
+              "name": "Monitoring",
+              "value": "monitoring",
+            },
+            {
+              "description": "Closes the announcement",
+              "name": "Resolved",
+              "value": "resolved",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Title",
+          "name": "title",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "announcement",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a contact",
+          "description": "Create a new contact that can receive alerts",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a contact",
+          "description": "Delete a contact permanently",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a contact",
+          "description": "Retrieve a contact",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many contacts",
+          "description": "Retrieve a list of contacts",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update a contact",
+          "description": "Update a contact",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The contact to use",
+      "displayName": "Contact",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchContacts",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "contactId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. Nathan Smith",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "displayName": "Email",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "email",
+      "placeholder": "e.g. nathan@example.com",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Groups the contact belongs to. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Names or IDs",
+          "name": "groupIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "In international format, for SMS and voice alerts",
+          "displayName": "Phone",
+          "name": "phone",
+          "placeholder": "e.g. +37060000000",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Groups the contact belongs to. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Names or IDs",
+          "name": "groupIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Email",
+          "name": "email",
+          "placeholder": "e.g. nathan@example.com",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Phone",
+          "name": "phone",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "contact",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "contact",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a contact group",
+          "description": "Create a new contact group",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a contact group",
+          "description": "Delete a contact group permanently. The default group and groups still in use cannot be deleted.",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a contact group",
+          "description": "Retrieve a contact group with its members",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many contact groups",
+          "description": "Retrieve a list of contact groups",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update a contact group",
+          "description": "Update a contact group",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The contact group to use",
+      "displayName": "Contact Group",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchContactGroups",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "contactGroupId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. On-call engineers",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Members of the group. On update, replaces the members. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Names or IDs",
+          "name": "contactIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContacts",
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Members of the group. On update, replaces the members. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Names or IDs",
+          "name": "contactIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContacts",
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "contactGroup",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": "run",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Diagnose a target",
+          "description": "Investigate a website or host in one call: DNS, propagation, TLS grade, HTTP headers and ping from up to three regions, with one verdict",
+          "name": "Diagnose Target",
+          "value": "diagnoseTarget",
+        },
+        {
+          "action": "Get many diagnostics",
+          "description": "List the live checks WatchFor can run, the question each answers, its options and your remaining hourly allowance",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Run a diagnostic",
+          "description": "Run one live check (DNS lookup, ping, traceroute, SSL, port, HTTP headers, blacklist and more) against any public target from a WatchFor probe location",
+          "name": "Run",
+          "value": "run",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "displayName": "Live checks send real traffic from WatchFor probe IPs and spend your plan's hourly allowance per check (Get Many shows what is left). A check that runs and finds a problem returns success: false; only checks that could not run stop the node.",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "diagnosticNotice",
+      "type": "notice",
+    },
+    {
+      "default": "dns-lookup",
+      "description": "The live check to run. The list comes from WatchFor with your remaining allowance. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Diagnostic Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "diagnostic",
+      "required": true,
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsMethod": "getDiagnostics",
+      },
+    },
+    {
+      "default": "",
+      "description": "A public domain, host, IP or URL, depending on the check. Private and internal addresses are refused.",
+      "displayName": "Target",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "target",
+      "placeholder": "e.g. example.com",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "Where to run the check from. Automatic picks a location for you. Pinning a location depends on your plan. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Location Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "locationId",
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsMethod": "getLocationsWithAuto",
+      },
+    },
+    {
+      "default": {
+        "mappingMode": "defineBelow",
+        "value": null,
+      },
+      "description": "Options of the selected check, such as the DNS record type or the port. Loaded from WatchFor for the selected check.",
+      "displayName": "Check Options",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "options",
+      "noDataExpression": true,
+      "type": "resourceMapper",
+      "typeOptions": {
+        "loadOptionsDependsOn": [
+          "diagnostic",
+        ],
+        "resourceMapper": {
+          "addAllFields": false,
+          "fieldWords": {
+            "plural": "options",
+            "singular": "option",
+          },
+          "hideNoDataError": true,
+          "mode": "add",
+          "resourceMapperMethod": "getDiagnosticOptionFields",
+          "supportAutoMap": false,
+          "valuesLabel": "Check Options",
+        },
+      },
+    },
+    {
+      "default": "{}",
+      "description": "Check options as JSON, merged over the options above. Use this when the check comes from an expression, e.g. {"recordType": "MX"}.",
+      "displayName": "Options (JSON)",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "optionsJson",
+      "type": "json",
+    },
+    {
+      "default": 3,
+      "description": "Run ping from up to this many regions",
+      "displayName": "Max Locations",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "maxLocations",
+      "type": "number",
+      "typeOptions": {
+        "maxValue": 3,
+        "minValue": 1,
+      },
+    },
+    {
+      "default": [],
+      "description": "Optional. Pick the locations yourself instead of letting WatchFor spread them over regions. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Location Names or IDs",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "locationIds",
+      "type": "multiOptions",
+      "typeOptions": {
+        "loadOptionsMethod": "getLocations",
+      },
+    },
+    {
+      "default": "",
+      "displayName": "Diagnose Target needs a plan that can pick locations. Each underlying check spends its own allowance; a check your plan blocks comes back as "skipped" instead of failing the call.",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "diagnoseTargetNotice",
+      "type": "notice",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+            "run",
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "",
+      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "displayName": "Idempotency Key",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "run",
+            "diagnoseTarget",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "idempotencyKey",
+      "placeholder": "e.g. deploy-2026-12-04-api",
+      "type": "string",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a host",
+          "description": "Add a host and get its agent token (returned once), e.g. from a provisioning workflow",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a host",
+          "description": "Remove a host permanently: its token stops working and its monitor, rules and metric history are deleted",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a host",
+          "description": "Retrieve a host with liveness and the latest CPU, memory and disk gauges",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many hosts",
+          "description": "Retrieve a list of hosts (servers running the WatchFor agent)",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Get metrics of a host",
+          "description": "Retrieve metric time series of a host, such as CPU, memory, disk and network",
+          "name": "Get Metrics",
+          "value": "getMetrics",
+        },
+        {
+          "action": "Rotate the agent token of a host",
+          "description": "Issue a new agent token for a host (returned once). The old one stops working within a minute.",
+          "name": "Rotate Token",
+          "value": "rotateToken",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The host (a server running the WatchFor agent) to use",
+      "displayName": "Host",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "getMetrics",
+            "rotateToken",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchHosts",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/hosts/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/hosts/5aa356ca-ab6c-4847-8a9b-1f880fb741a7",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/hosts/…",
+                "regex": "^https?://[^/]+/dashboard/organization/hosts/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 5aa356ca-ab6c-4847-8a9b-1f880fb741a7",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 5aa356ca-ab6c-4847-8a9b-1f880fb741a7",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "hostId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "The output contains the agent token in plain text, shown only this once. Store it in a secret manager and avoid logging it. Install: curl -fsSL https://watchfor.io/agent/install.sh | WATCHFOR_TOKEN=<token> sh -s -- --yes --plain",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "rotateToken",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "hostTokenNotice",
+      "type": "notice",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. web-1",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "displayName": "Description",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "description",
+      "type": "string",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "host",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "offline",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Never Reported",
+              "value": "never",
+            },
+            {
+              "name": "Offline",
+              "value": "offline",
+            },
+            {
+              "name": "Online",
+              "value": "online",
+            },
+            {
+              "name": "Stale",
+              "value": "stale",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "cpu.usage_pct,mem.used_pct,disk.used_pct",
+      "description": "Comma-separated metric names, 1–28. Examples: cpu.usage_pct, load.1, mem.used_pct, disk.used_pct, net.rx_bytes_per_s, sys.uptime_s. The full list is in the WatchFor Hosts docs.",
+      "displayName": "Metrics",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getMetrics",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "metrics",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "24h",
+      "displayName": "Range",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getMetrics",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "range",
+      "options": [
+        {
+          "name": "Last 1 Hour",
+          "value": "1h",
+        },
+        {
+          "name": "Last 24 Hours",
+          "value": "24h",
+        },
+        {
+          "name": "Last 30 Days",
+          "value": "30d",
+        },
+        {
+          "name": "Last 6 Hours",
+          "value": "6h",
+        },
+        {
+          "name": "Last 7 Days",
+          "value": "7d",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "displayName": "Idempotency Key",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "rotateToken",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "idempotencyKey",
+      "placeholder": "e.g. deploy-2026-12-04-api",
+      "type": "string",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Acknowledge an incident",
+          "description": "Acknowledge an open incident so escalation stops. Resolved incidents cannot be acknowledged.",
+          "name": "Acknowledge",
+          "value": "acknowledge",
+        },
+        {
+          "action": "Exclude an incident from uptime",
+          "description": "Mark a resolved incident as a false positive: kept on record, left out of uptime, SLA, reports and the status page",
+          "name": "Exclude From Uptime",
+          "value": "exclude",
+        },
+        {
+          "action": "Get an incident",
+          "description": "Retrieve an incident with its root cause, trigger and timeline",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many incidents",
+          "description": "Retrieve a list of incidents, newest first, filtered by status, severity, monitor or time",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Get the post mortem of an incident",
+          "description": "Retrieve the post-mortem of an incident",
+          "name": "Get Post-Mortem",
+          "value": "getPostmortem",
+        },
+        {
+          "action": "Get incident stats",
+          "description": "Get incident totals by severity, MTTR, MTBF and the most unstable monitors for a period",
+          "name": "Get Stats",
+          "value": "getStats",
+        },
+        {
+          "action": "Include an incident in uptime",
+          "description": "Undo a false-positive mark so the incident counts as downtime again",
+          "name": "Include in Uptime",
+          "value": "include",
+        },
+        {
+          "action": "Mark an incident as maintenance",
+          "description": "Retroactively treat a resolved incident as planned maintenance, excluded from uptime and SLA",
+          "name": "Mark as Maintenance",
+          "value": "markMaintenance",
+        },
+        {
+          "action": "Resolve an incident",
+          "description": "Resolve an incident. Resolution finishes in the background; the output shows the current state.",
+          "name": "Resolve",
+          "value": "resolve",
+        },
+        {
+          "action": "Update the post mortem of an incident",
+          "description": "Create or update the post-mortem draft of an incident",
+          "name": "Update Post-Mortem",
+          "value": "updatePostmortem",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The incident to use. Incident IDs are numbers.",
+      "displayName": "Incident",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "acknowledge",
+            "exclude",
+            "get",
+            "getPostmortem",
+            "include",
+            "markMaintenance",
+            "resolve",
+            "updatePostmortem",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchIncidents",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/incidents/(\\d+)",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/incidents/4743",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/incidents/…",
+                "regex": "^https?://[^/]+/dashboard/organization/incidents/\\d+.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 4743",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a numeric ID, e.g. 4743",
+                "regex": "^#?\\d+$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "incidentId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "incident",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "",
+          "description": "Only incidents of this monitor",
+          "displayName": "Monitor ID",
+          "name": "monitorId",
+          "placeholder": "e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+        },
+        {
+          "default": "critical",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Warning",
+              "value": "warning",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Only incidents that started at or after this time",
+          "displayName": "Started After",
+          "name": "since",
+          "type": "dateTime",
+        },
+        {
+          "default": "",
+          "description": "Only incidents that started before this time",
+          "displayName": "Started Before",
+          "name": "until",
+          "type": "dateTime",
+        },
+        {
+          "default": "firing",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Acknowledged",
+              "value": "acknowledged",
+            },
+            {
+              "description": "Open and not acknowledged",
+              "name": "Firing",
+              "value": "firing",
+            },
+            {
+              "name": "Resolved",
+              "value": "resolved",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "",
+      "description": "Why this incident is a false positive. Kept on the record.",
+      "displayName": "Reason",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "exclude",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "reason",
+      "placeholder": "e.g. Probe-side DNS outage, the site was up",
+      "type": "string",
+    },
+    {
+      "default": "30d",
+      "displayName": "Period",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getStats",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "period",
+      "options": [
+        {
+          "name": "Last 24 Hours",
+          "value": "24h",
+        },
+        {
+          "name": "Last 30 Days",
+          "value": "30d",
+        },
+        {
+          "name": "Last 7 Days",
+          "value": "7d",
+        },
+        {
+          "name": "Last 90 Days",
+          "value": "90d",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "displayName": "Post-mortems are a plan feature. Publishing to a status page and deleting stay in the WatchFor dashboard.",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getPostmortem",
+            "updatePostmortem",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "postmortemNotice",
+      "type": "notice",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "updatePostmortem",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "postmortemFields",
+      "options": [
+        {
+          "default": {},
+          "description": "Action items to append",
+          "displayName": "Action Items",
+          "name": "addActionItems",
+          "options": [
+            {
+              "displayName": "Action Item",
+              "name": "item",
+              "values": [
+                {
+                  "default": "",
+                  "displayName": "Title",
+                  "name": "title",
+                  "type": "string",
+                },
+                {
+                  "default": "",
+                  "displayName": "Due Date",
+                  "name": "due_date",
+                  "type": "dateTime",
+                },
+              ],
+            },
+          ],
+          "placeholder": "Add Action Item",
+          "type": "fixedCollection",
+          "typeOptions": {
+            "multipleValues": true,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Detection",
+          "name": "detection",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Impact",
+          "name": "impact",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Resolution",
+          "name": "resolution",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Root Cause",
+          "name": "root_cause",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": "unknown",
+          "displayName": "Root Cause Category",
+          "name": "root_cause_category",
+          "options": [
+            {
+              "name": "Capacity",
+              "value": "capacity",
+            },
+            {
+              "name": "Config Change",
+              "value": "config_change",
+            },
+            {
+              "name": "Dependency",
+              "value": "dependency",
+            },
+            {
+              "name": "Deploy",
+              "value": "deploy",
+            },
+            {
+              "name": "Hardware",
+              "value": "hardware",
+            },
+            {
+              "name": "Human Error",
+              "value": "human_error",
+            },
+            {
+              "name": "Network",
+              "value": "network",
+            },
+            {
+              "name": "Other",
+              "value": "other",
+            },
+            {
+              "name": "Security",
+              "value": "security",
+            },
+            {
+              "name": "Unknown",
+              "value": "unknown",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "major",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Major",
+              "value": "major",
+            },
+            {
+              "name": "Minor",
+              "value": "minor",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "draft",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Completed",
+              "value": "completed",
+            },
+            {
+              "name": "Draft",
+              "value": "draft",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Summary",
+          "name": "summary",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": {},
+          "description": "Timeline entries to append",
+          "displayName": "Timeline Entries",
+          "name": "addTimeline",
+          "options": [
+            {
+              "displayName": "Entry",
+              "name": "entry",
+              "values": [
+                {
+                  "default": "",
+                  "displayName": "At",
+                  "name": "at",
+                  "type": "dateTime",
+                },
+                {
+                  "default": "",
+                  "displayName": "Text",
+                  "name": "text",
+                  "type": "string",
+                },
+              ],
+            },
+          ],
+          "placeholder": "Add Timeline Entry",
+          "type": "fixedCollection",
+          "typeOptions": {
+            "multipleValues": true,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Title",
+          "name": "title",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "What Could Have Gone Better",
+          "name": "what_could_have_gone_better",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+        {
+          "default": "",
+          "displayName": "What Went Well",
+          "name": "what_went_well",
+          "type": "string",
+          "typeOptions": {
+            "rows": 3,
+          },
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": "",
+      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "displayName": "Idempotency Key",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "acknowledge",
+            "resolve",
+            "exclude",
+            "include",
+            "markMaintenance",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "idempotencyKey",
+      "placeholder": "e.g. deploy-2026-12-04-api",
+      "type": "string",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "location",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get many locations",
+          "description": "List the probe locations with region, country and capabilities (IPv6, browser checks and more)",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "create",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a maintenance window",
+          "description": "Schedule a maintenance window: alerts for the selected monitors are silenced and the time is left out of uptime, while checks keep running",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a maintenance window",
+          "description": "Delete a maintenance window permanently. Active silences are lifted.",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a maintenance window",
+          "description": "Retrieve a maintenance window",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many maintenance windows",
+          "description": "Retrieve a list of maintenance windows, latest start first",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update a maintenance window",
+          "description": "Update a maintenance window, or disable it",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The maintenance window to use",
+      "displayName": "Maintenance Window",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchMaintenanceWindows",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "maintenanceWindowId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. Database upgrade",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "When the window starts. Use {{ $now }} to start it right away.",
+      "displayName": "Starts At",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "startsAt",
+      "required": true,
+      "type": "dateTime",
+    },
+    {
+      "default": 60,
+      "displayName": "Duration (Minutes)",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "durationMinutes",
+      "required": true,
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": true,
+          "description": "Whether the window is left out of uptime and SLA figures",
+          "displayName": "Exclude From SLA",
+          "name": "excludeFromSla",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": true,
+          "description": "Whether incidents that open during the window are marked as maintenance",
+          "displayName": "Mark Incidents as Maintenance",
+          "name": "markMaintenance",
+          "type": "boolean",
+        },
+        {
+          "default": [],
+          "description": "Monitors covered by the window. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Monitor Names or IDs",
+          "name": "monitorIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitors",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Every monitor with one of these tags is covered, including monitors added later.",
+          "displayName": "Monitor Tags",
+          "name": "monitorTags",
+          "placeholder": "e.g. prod, api",
+          "type": "string",
+        },
+        {
+          "default": "once",
+          "displayName": "Recurrence",
+          "name": "recurrence",
+          "options": [
+            {
+              "name": "Daily",
+              "value": "daily",
+            },
+            {
+              "name": "Monthly",
+              "value": "monthly",
+            },
+            {
+              "name": "Once",
+              "value": "once",
+            },
+            {
+              "name": "Weekly",
+              "value": "weekly",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Last day a recurring window runs",
+          "displayName": "Recurrence Until",
+          "name": "recurrenceUntil",
+          "type": "dateTime",
+        },
+        {
+          "default": true,
+          "description": "Whether notifications for the covered monitors are silenced during the window",
+          "displayName": "Suppress Alerts",
+          "name": "suppressAlerts",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "description": "IANA timezone the recurrence follows. Defaults to UTC.",
+          "displayName": "Timezone",
+          "name": "timezone",
+          "placeholder": "e.g. Europe/Vilnius",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": 60,
+          "displayName": "Duration (Minutes)",
+          "name": "durationMinutes",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": true,
+          "description": "Whether the window is active. Set to false to disable it without deleting it.",
+          "displayName": "Enabled",
+          "name": "enabled",
+          "type": "boolean",
+        },
+        {
+          "default": true,
+          "description": "Whether the window is left out of uptime and SLA figures",
+          "displayName": "Exclude From SLA",
+          "name": "excludeFromSla",
+          "type": "boolean",
+        },
+        {
+          "default": [],
+          "description": "Monitors covered by the window. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Monitor Names or IDs",
+          "name": "monitorIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitors",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Every monitor with one of these tags is covered, including monitors added later.",
+          "displayName": "Monitor Tags",
+          "name": "monitorTags",
+          "placeholder": "e.g. prod, api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Starts At",
+          "name": "startsAt",
+          "type": "dateTime",
+        },
+        {
+          "default": true,
+          "description": "Whether notifications for the covered monitors are silenced during the window",
+          "displayName": "Suppress Alerts",
+          "name": "suppressAlerts",
+          "type": "boolean",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "active",
+          "displayName": "State",
+          "name": "state",
+          "options": [
+            {
+              "description": "Running right now",
+              "name": "Active",
+              "value": "active",
+            },
+            {
+              "name": "Upcoming",
+              "value": "upcoming",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Run a bulk action on monitors",
+          "description": "Pause, resume or delete up to 100 monitors in one request",
+          "name": "Bulk Action",
+          "value": "bulkAction",
+        },
+        {
+          "action": "Create a monitor",
+          "description": "Create a new monitor of any of the WatchFor monitor types",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a monitor",
+          "description": "Delete a monitor permanently, with its checks, incidents and alert rules",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a monitor",
+          "description": "Retrieve a monitor with its status, config and current incident",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get a check of a monitor",
+          "description": "Retrieve one check of a monitor in detail, including the stored probe result",
+          "name": "Get Check",
+          "value": "getCheck",
+        },
+        {
+          "action": "Get checks of a monitor",
+          "description": "List the raw check history of a monitor, newest first, with a per-location breakdown",
+          "name": "Get Checks",
+          "value": "getChecks",
+        },
+        {
+          "action": "Get many monitors",
+          "description": "Retrieve a list of monitors, optionally filtered by status, type, tag or name",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Get monitor types",
+          "description": "List the monitor types with their target format, config fields and alert metrics",
+          "name": "Get Types",
+          "value": "getTypes",
+        },
+        {
+          "action": "Get uptime of a monitor",
+          "description": "Get uptime (confirmed critical incidents only), check success and response-time stats for a period",
+          "name": "Get Uptime",
+          "value": "getUptime",
+        },
+        {
+          "action": "Pause a monitor",
+          "description": "Pause checks of a monitor. Open incidents are closed.",
+          "name": "Pause",
+          "value": "pause",
+        },
+        {
+          "action": "Resume a monitor",
+          "description": "Resume checks of a paused monitor and start one immediate check",
+          "name": "Resume",
+          "value": "resume",
+        },
+        {
+          "action": "Run a check of a monitor now",
+          "description": "Dispatch one immediate check. The result appears in Get Checks within the probe timeout.",
+          "name": "Run Check Now",
+          "value": "checkNow",
+        },
+        {
+          "action": "Set an expected change window on a monitor",
+          "description": "Open a release-marker window so drift on an MCP monitor does not open an incident during a deploy",
+          "name": "Set Expected Change",
+          "value": "setExpectedChange",
+        },
+        {
+          "action": "Update a monitor",
+          "description": "Update a monitor. Only the fields you set are changed.",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The monitor to use",
+      "displayName": "Monitor",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "getCheck",
+            "getChecks",
+            "getUptime",
+            "pause",
+            "resume",
+            "checkNow",
+            "setExpectedChange",
+            "update",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchMonitors",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/monitors/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/monitors/23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/monitors/…",
+                "regex": "^https?://[^/]+/dashboard/organization/monitors/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "monitorId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "description": "Monitor name, 1–50 characters",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. Marketing site",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "http",
+      "description": "What to check. The list comes from your WatchFor account, so new monitor types appear here without a node update. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Type Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "type",
+      "required": true,
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsMethod": "getMonitorTypes",
+      },
+    },
+    {
+      "default": "",
+      "description": "What to monitor. The format depends on the type: a URL for HTTP, host:port for TCP, a domain for DNS or Domain (RDAP). Leave empty for Heartbeat monitors, which get a ping URL instead.",
+      "displayName": "Target",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "target",
+      "placeholder": "e.g. https://example.com",
+      "type": "string",
+    },
+    {
+      "default": 300,
+      "description": "Seconds between checks. Your plan sets the minimum per monitor type (Account → Get Plan shows it).",
+      "displayName": "Interval (Seconds)",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "interval",
+      "required": true,
+      "type": "number",
+      "typeOptions": {
+        "minValue": 10,
+      },
+    },
+    {
+      "default": [],
+      "description": "Probe locations that run the checks. At least one is needed for every type except Heartbeat; how many you can use depends on your plan. With an expression you can also pass location names such as "Frankfurt" or "London". Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Location Names or IDs",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "locations",
+      "type": "multiOptions",
+      "typeOptions": {
+        "loadOptionsMethod": "getLocations",
+      },
+    },
+    {
+      "default": {
+        "mappingMode": "defineBelow",
+        "value": null,
+      },
+      "description": "Type-specific settings such as the HTTP method, expected status codes or timeouts. The fields are loaded from WatchFor for the selected type; add only the ones you want to set.",
+      "displayName": "Config Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "update",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "config",
+      "noDataExpression": true,
+      "type": "resourceMapper",
+      "typeOptions": {
+        "loadOptionsDependsOn": [
+          "type",
+          "monitorId.value",
+        ],
+        "resourceMapper": {
+          "addAllFields": false,
+          "fieldWords": {
+            "plural": "config fields",
+            "singular": "config field",
+          },
+          "hideNoDataError": true,
+          "mode": "add",
+          "resourceMapperMethod": "getMonitorConfigFields",
+          "supportAutoMap": false,
+          "valuesLabel": "Config Fields",
+        },
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": "",
+          "description": "Copy the alert rules and config of an existing monitor of the same type. Locations become optional.",
+          "displayName": "Clone From Monitor ID",
+          "name": "cloneFromMonitorId",
+          "placeholder": "e.g. 23f2c5a9-fa90-4fdd-be34-168964174104",
+          "type": "string",
+        },
+        {
+          "default": "{}",
+          "description": "Type-specific config as JSON. Merged over the config fields above. Useful for lists such as request headers, or when the type comes from an expression.",
+          "displayName": "Config (JSON)",
+          "name": "configJson",
+          "type": "json",
+        },
+        {
+          "default": [],
+          "description": "Contact groups that receive this monitor's alerts. Defaults to the organization's default group. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Names or IDs",
+          "name": "contactGroupIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": "",
+          "description": "Up to 500 characters",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "roundrobin",
+          "displayName": "Scheduling Strategy",
+          "name": "schedulingStrategy",
+          "options": [
+            {
+              "description": "Every location checks on every interval (plan feature)",
+              "name": "Parallel",
+              "value": "parallel",
+            },
+            {
+              "description": "A random location checks on each interval",
+              "name": "Random",
+              "value": "random",
+            },
+            {
+              "description": "Locations take turns, one check per interval",
+              "name": "Round Robin",
+              "value": "roundrobin",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": false,
+          "description": "Whether to create the monitor without starting checks",
+          "displayName": "Start Paused",
+          "name": "isPaused",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated, up to 10. Lowercase letters, digits, "-" and ":" only.",
+          "displayName": "Tags",
+          "name": "tags",
+          "placeholder": "e.g. prod, api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": "{}",
+          "description": "Partial config as JSON, merged over the config fields above. Keys you leave out are kept; a key set to null is removed; lists replace the stored list.",
+          "displayName": "Config (JSON)",
+          "name": "configJson",
+          "type": "json",
+        },
+        {
+          "default": [],
+          "description": "Contact groups that receive this monitor's alerts. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Contact Group Names or IDs",
+          "name": "contactGroupIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getContactGroups",
+          },
+        },
+        {
+          "default": "",
+          "description": "Up to 500 characters",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": 300,
+          "description": "Seconds between checks",
+          "displayName": "Interval (Seconds)",
+          "name": "interval",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 10,
+          },
+        },
+        {
+          "default": [],
+          "description": "Replaces the probe locations. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Location Names or IDs",
+          "name": "locations",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getLocations",
+          },
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+        {
+          "default": "roundrobin",
+          "displayName": "Scheduling Strategy",
+          "name": "schedulingStrategy",
+          "options": [
+            {
+              "name": "Parallel",
+              "value": "parallel",
+            },
+            {
+              "name": "Random",
+              "value": "random",
+            },
+            {
+              "name": "Round Robin",
+              "value": "roundrobin",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Replaces the current tags.",
+          "displayName": "Tags",
+          "name": "tags",
+          "placeholder": "e.g. prod, api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Target",
+          "name": "target",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "monitor",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "",
+          "description": "Case-insensitive match on the monitor name and target",
+          "displayName": "Search",
+          "name": "q",
+          "placeholder": "e.g. api",
+          "type": "string",
+        },
+        {
+          "default": "down",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "description": "Failing check or unconfirmed rule, or open warning incident",
+              "name": "Degraded",
+              "value": "degraded",
+            },
+            {
+              "description": "Confirmed critical incident open",
+              "name": "Down",
+              "value": "down",
+            },
+            {
+              "name": "Paused",
+              "value": "paused",
+            },
+            {
+              "description": "No data yet",
+              "name": "Unknown",
+              "value": "unknown",
+            },
+            {
+              "name": "Up",
+              "value": "up",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Tag",
+          "name": "tag",
+          "placeholder": "e.g. prod",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>",
+          "displayName": "Type Name or ID",
+          "name": "type",
+          "type": "options",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitorTypes",
+          },
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "pause",
+      "displayName": "Action",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "bulkAction",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "bulkAction",
+      "options": [
+        {
+          "description": "Delete the monitors permanently",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "name": "Pause",
+          "value": "pause",
+        },
+        {
+          "name": "Resume",
+          "value": "resume",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "description": "Up to 100 monitor IDs, comma-separated or as an array from an expression. IDs from another organization are listed in "skipped".",
+      "displayName": "Monitor IDs",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "bulkAction",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "monitorIds",
+      "placeholder": "e.g. 23f2c5a9-…, 232f56c8-…",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "The run_id of the check, as listed by Get Checks",
+      "displayName": "Run ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getCheck",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "runId",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "checkFilters",
+      "options": [
+        {
+          "default": 24,
+          "description": "Window in hours. Cut to your plan's check history when it reaches further back.",
+          "displayName": "Hours",
+          "name": "hours",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 1,
+          },
+        },
+        {
+          "default": "failed",
+          "displayName": "Result",
+          "name": "success",
+          "options": [
+            {
+              "name": "Failed Checks Only",
+              "value": "failed",
+            },
+            {
+              "name": "Passing Checks Only",
+              "value": "passed",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": false,
+      "description": "Whether to output one extra item per location with its check count, success rate and response times",
+      "displayName": "Include Location Breakdown",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "includeLocations",
+      "type": "boolean",
+    },
+    {
+      "default": "30d",
+      "displayName": "Period",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getUptime",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "period",
+      "options": [
+        {
+          "name": "Last 1 Hour",
+          "value": "1h",
+        },
+        {
+          "name": "Last 24 Hours",
+          "value": "24h",
+        },
+        {
+          "name": "Last 30 Days",
+          "value": "30d",
+        },
+        {
+          "name": "Last 7 Days",
+          "value": "7d",
+        },
+        {
+          "name": "Last 90 Days",
+          "value": "90d",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": false,
+      "description": "Whether to add bucketed response times on a time axis (periods up to 7 days)",
+      "displayName": "Include Response Time Series",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getUptime",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "series",
+      "type": "boolean",
+    },
+    {
+      "default": "",
+      "description": "Return one type only, or all types. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "displayName": "Type Name or ID",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getTypes",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "typeFilter",
+      "type": "options",
+      "typeOptions": {
+        "loadOptionsMethod": "getMonitorTypesWithAll",
+      },
+    },
+    {
+      "default": "",
+      "displayName": "Run Check Now spends your plan's hourly check-now budget for this monitor. When it is used up the node stops with the time the next check is allowed.",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "checkNow",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "checkNowNotice",
+      "type": "notice",
+    },
+    {
+      "default": 15,
+      "description": "Minutes the release-marker window stays open, 1–60",
+      "displayName": "Window (Minutes)",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "setExpectedChange",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "window",
+      "type": "number",
+      "typeOptions": {
+        "maxValue": 60,
+        "minValue": 1,
+      },
+    },
+    {
+      "default": "",
+      "description": "Shown in the drift timeline next to the expected change",
+      "displayName": "Note",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "setExpectedChange",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "note",
+      "placeholder": "e.g. v2.4 rollout",
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "displayName": "Idempotency Key",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "checkNow",
+            "pause",
+            "resume",
+            "setExpectedChange",
+            "bulkAction",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "idempotencyKey",
+      "placeholder": "e.g. deploy-2026-12-04-api",
+      "type": "string",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "notification",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get many notifications",
+          "description": "Retrieve the alert delivery history: each notification attempt per channel, with status and error",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "notification",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "notification",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "notification",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "",
+          "displayName": "Channel Type",
+          "name": "channel_type",
+          "placeholder": "e.g. slack",
+          "type": "string",
+        },
+        {
+          "default": 0,
+          "displayName": "Incident ID",
+          "name": "incident_id",
+          "type": "number",
+        },
+        {
+          "default": "",
+          "displayName": "Monitor ID",
+          "name": "monitor_id",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Since",
+          "name": "since",
+          "type": "dateTime",
+        },
+        {
+          "default": "failed",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Failed",
+              "value": "failed",
+            },
+            {
+              "name": "Sent",
+              "value": "sent",
+            },
+            {
+              "name": "Silenced",
+              "value": "silenced",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Until",
+          "name": "until",
+          "type": "dateTime",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "onCallSchedule",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get many on call schedules",
+          "description": "List the on-call schedules with the person on call right now and upcoming shifts",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "get",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get a report",
+          "description": "Get the organization report for a period compared with the previous one: uptime, incidents, MTTR, response times, per-monitor rows and insights",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get report schedules",
+          "description": "Get the weekly and monthly report email settings with their recipients",
+          "name": "Get Schedules",
+          "value": "getSchedules",
+        },
+        {
+          "action": "Update a report schedule",
+          "description": "Enable or disable the weekly or monthly report email, or set its recipients (up to 5)",
+          "name": "Update Schedule",
+          "value": "updateSchedule",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "7d",
+      "displayName": "Period",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "period",
+      "options": [
+        {
+          "name": "Last 30 Days",
+          "value": "30d",
+        },
+        {
+          "name": "Last 7 Days",
+          "value": "7d",
+        },
+        {
+          "description": "Needs the advanced reports plan feature, up to 92 days",
+          "name": "Custom",
+          "value": "custom",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "displayName": "From",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+          ],
+          "period": [
+            "custom",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "from",
+      "required": true,
+      "type": "dateTime",
+    },
+    {
+      "default": "",
+      "displayName": "To",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+          ],
+          "period": [
+            "custom",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "to",
+      "required": true,
+      "type": "dateTime",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "reportOptions",
+      "options": [
+        {
+          "default": true,
+          "description": "Whether to include the plain-language insights",
+          "displayName": "Include Insights",
+          "name": "insights",
+          "type": "boolean",
+        },
+        {
+          "default": true,
+          "description": "Whether to include one row per monitor",
+          "displayName": "Include Monitors Table",
+          "name": "monitors_table",
+          "type": "boolean",
+        },
+        {
+          "default": true,
+          "description": "Whether to include the response-time block",
+          "displayName": "Include Response Time",
+          "name": "response_time",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Scope the report to these monitors (advanced reports).",
+          "displayName": "Monitor IDs",
+          "name": "monitor_ids",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Scope the report to monitors with these tags (advanced reports).",
+          "displayName": "Tags",
+          "name": "tags",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": "weekly",
+      "displayName": "Frequency",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "updateSchedule",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "frequency",
+      "options": [
+        {
+          "name": "Monthly",
+          "value": "monthly",
+        },
+        {
+          "name": "Weekly",
+          "value": "weekly",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "updateSchedule",
+          ],
+          "resource": [
+            "report",
+          ],
+        },
+      },
+      "name": "scheduleFields",
+      "options": [
+        {
+          "default": true,
+          "description": "Whether the report email is sent. Enabling needs at least one recipient.",
+          "displayName": "Enabled",
+          "name": "enabled",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated email addresses, up to 5. Replaces the current list; an empty list disables the email.",
+          "displayName": "Recipients",
+          "name": "recipients",
+          "placeholder": "e.g. nathan@example.com, ops@example.com",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a status page",
+          "description": "Create a new status page",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a status page",
+          "description": "Delete a status page permanently",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a status page",
+          "description": "Retrieve a status page with its components and overall status",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many status pages",
+          "description": "Retrieve a list of status pages",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update a status page",
+          "description": "Update a status page",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The status page to use",
+      "displayName": "Status Page",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchStatusPages",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/status-pages/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/status-pages/0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/status-pages/…",
+                "regex": "^https?://[^/]+/dashboard/organization/status-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "statusPageId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. Acme Status",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "Used in the page URL",
+      "displayName": "Slug",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "slug",
+      "placeholder": "e.g. acme",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": false,
+          "description": "Whether incidents of the monitors on the page are published automatically",
+          "displayName": "Auto-Publish Incidents",
+          "name": "autoPublishIncidents",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": false,
+          "description": "Whether days before a monitor existed are shown dimmed in the history bars",
+          "displayName": "Dim Untracked Days",
+          "name": "dimUntrackedDays",
+          "type": "boolean",
+        },
+        {
+          "default": "left",
+          "displayName": "Logo Position",
+          "name": "logoPosition",
+          "options": [
+            {
+              "name": "Center",
+              "value": "center",
+            },
+            {
+              "name": "Left",
+              "value": "left",
+            },
+            {
+              "name": "Right",
+              "value": "right",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Protect the page with a password",
+          "displayName": "Password",
+          "name": "password",
+          "type": "string",
+          "typeOptions": {
+            "password": true,
+          },
+        },
+        {
+          "default": true,
+          "description": "Whether the page is reachable without signing in",
+          "displayName": "Public",
+          "name": "isPublic",
+          "type": "boolean",
+        },
+        {
+          "default": "auto",
+          "displayName": "Theme",
+          "name": "theme",
+          "options": [
+            {
+              "description": "Follows the visitor's system setting",
+              "name": "Auto",
+              "value": "auto",
+            },
+            {
+              "name": "Dark",
+              "value": "dark",
+            },
+            {
+              "name": "Light",
+              "value": "light",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": false,
+          "description": "Whether incidents of the monitors on the page are published automatically",
+          "displayName": "Auto-Publish Incidents",
+          "name": "autoPublishIncidents",
+          "type": "boolean",
+        },
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+          "typeOptions": {
+            "rows": 2,
+          },
+        },
+        {
+          "default": false,
+          "description": "Whether days before a monitor existed are shown dimmed in the history bars",
+          "displayName": "Dim Untracked Days",
+          "name": "dimUntrackedDays",
+          "type": "boolean",
+        },
+        {
+          "default": "left",
+          "displayName": "Logo Position",
+          "name": "logoPosition",
+          "options": [
+            {
+              "name": "Center",
+              "value": "center",
+            },
+            {
+              "name": "Left",
+              "value": "left",
+            },
+            {
+              "name": "Right",
+              "value": "right",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Protect the page with a password",
+          "displayName": "Password",
+          "name": "password",
+          "type": "string",
+          "typeOptions": {
+            "password": true,
+          },
+        },
+        {
+          "default": true,
+          "description": "Whether the page is reachable without signing in",
+          "displayName": "Public",
+          "name": "isPublic",
+          "type": "boolean",
+        },
+        {
+          "default": "auto",
+          "displayName": "Theme",
+          "name": "theme",
+          "options": [
+            {
+              "description": "Follows the visitor's system setting",
+              "name": "Auto",
+              "value": "auto",
+            },
+            {
+              "name": "Dark",
+              "value": "dark",
+            },
+            {
+              "name": "Light",
+              "value": "light",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Slug",
+          "name": "slug",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": true,
+      "description": "Whether to return a simplified version of the response instead of the raw data",
+      "displayName": "Simplify",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+            "getAll",
+          ],
+          "resource": [
+            "statusPage",
+          ],
+        },
+      },
+      "name": "simplify",
+      "type": "boolean",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Create a status page component",
+          "description": "Add a component to a status page, backed by monitors (by ID or tag) or a third-party service. It goes last.",
+          "name": "Create",
+          "value": "create",
+        },
+        {
+          "action": "Delete a status page component",
+          "description": "Remove a component from a status page",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get a status page component",
+          "description": "Retrieve a component of a status page",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many status page components",
+          "description": "List the components of a status page in display order",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Update a status page component",
+          "description": "Update a component. Lists you set replace the stored lists.",
+          "name": "Update",
+          "value": "update",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The status page to use",
+      "displayName": "Status Page",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+            "delete",
+            "get",
+            "getAll",
+            "update",
+          ],
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchStatusPages",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "By URL",
+          "extractValue": {
+            "regex": "/dashboard/organization/status-pages/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            "type": "regex",
+          },
+          "name": "url",
+          "placeholder": "e.g. https://watchfor.io/dashboard/organization/status-pages/0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Paste a WatchFor dashboard URL that contains /dashboard/organization/status-pages/…",
+                "regex": "^https?://[^/]+/dashboard/organization/status-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}.*",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 0d1f6d44-ca81-45c9-a7a9-330cfe084d70",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "statusPageId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "description": "The component of the status page",
+      "displayName": "Component",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "delete",
+            "get",
+            "update",
+          ],
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchStatusPageComponents",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "ID",
+          "name": "id",
+          "placeholder": "e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+          "type": "string",
+          "validation": [
+            {
+              "properties": {
+                "errorMessage": "Enter a UUID, e.g. 6a761e5b-0082-4620-98a4-174306e4fb3f",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              },
+              "type": "regex",
+            },
+          ],
+        },
+      ],
+      "name": "componentId",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": "",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. API",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+        },
+        {
+          "default": "rolled_up",
+          "displayName": "Display Mode",
+          "name": "displayMode",
+          "options": [
+            {
+              "name": "Collapsible Group",
+              "value": "collapsible_group",
+            },
+            {
+              "description": "One row per monitor",
+              "name": "Expanded",
+              "value": "expanded",
+            },
+            {
+              "description": "One row for all monitors",
+              "name": "Rolled Up",
+              "value": "rolled_up",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": [],
+          "description": "Monitors behind the component. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Monitor Names or IDs",
+          "name": "monitorIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitors",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Monitors with these tags are included, also ones added later.",
+          "displayName": "Monitor Tags",
+          "name": "monitorTags",
+          "placeholder": "e.g. prod",
+          "type": "string",
+        },
+        {
+          "default": "hidden",
+          "displayName": "Public Cause",
+          "name": "publicCause",
+          "options": [
+            {
+              "description": "Show a short cause during incidents",
+              "name": "Cause",
+              "value": "cause",
+            },
+            {
+              "description": "Show the cause with details",
+              "name": "Full",
+              "value": "full",
+            },
+            {
+              "name": "Hidden",
+              "value": "hidden",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated component names of the third-party service (see Third-Party Service → Get)",
+          "displayName": "Third-Party Components",
+          "name": "thirdPartyComponents",
+          "placeholder": "e.g. API, Webhooks",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Mirror the status of a third-party service instead of monitors",
+          "displayName": "Third-Party Service Slug",
+          "name": "thirdPartyServiceSlug",
+          "placeholder": "e.g. github",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "statusPageComponent",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": "",
+          "displayName": "Description",
+          "name": "description",
+          "type": "string",
+        },
+        {
+          "default": "rolled_up",
+          "displayName": "Display Mode",
+          "name": "displayMode",
+          "options": [
+            {
+              "name": "Collapsible Group",
+              "value": "collapsible_group",
+            },
+            {
+              "description": "One row per monitor",
+              "name": "Expanded",
+              "value": "expanded",
+            },
+            {
+              "description": "One row for all monitors",
+              "name": "Rolled Up",
+              "value": "rolled_up",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": [],
+          "description": "Monitors behind the component. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Monitor Names or IDs",
+          "name": "monitorIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitors",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated. Monitors with these tags are included, also ones added later.",
+          "displayName": "Monitor Tags",
+          "name": "monitorTags",
+          "placeholder": "e.g. prod",
+          "type": "string",
+        },
+        {
+          "default": "hidden",
+          "displayName": "Public Cause",
+          "name": "publicCause",
+          "options": [
+            {
+              "description": "Show a short cause during incidents",
+              "name": "Cause",
+              "value": "cause",
+            },
+            {
+              "description": "Show the cause with details",
+              "name": "Full",
+              "value": "full",
+            },
+            {
+              "name": "Hidden",
+              "value": "hidden",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "description": "Comma-separated component names of the third-party service (see Third-Party Service → Get)",
+          "displayName": "Third-Party Components",
+          "name": "thirdPartyComponents",
+          "placeholder": "e.g. API, Webhooks",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Mirror the status of a third-party service instead of monitors",
+          "displayName": "Third-Party Service Slug",
+          "name": "thirdPartyServiceSlug",
+          "placeholder": "e.g. github",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "displayName": "Name",
+          "name": "name",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "thirdPartyService",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Get a third party service",
+          "description": "Retrieve a third-party service with the component names its status page lists",
+          "name": "Get",
+          "value": "get",
+        },
+        {
+          "action": "Get many third party services",
+          "description": "List the third-party services (GitHub, Cloudflare, Stripe and more) a status page component can mirror",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": {
+        "mode": "list",
+        "value": "",
+      },
+      "displayName": "Service",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "get",
+          ],
+          "resource": [
+            "thirdPartyService",
+          ],
+        },
+      },
+      "modes": [
+        {
+          "displayName": "From List",
+          "name": "list",
+          "type": "list",
+          "typeOptions": {
+            "searchListMethod": "searchThirdPartyServices",
+            "searchable": true,
+          },
+        },
+        {
+          "displayName": "Slug",
+          "name": "id",
+          "placeholder": "e.g. github",
+          "type": "string",
+        },
+      ],
+      "name": "serviceSlug",
+      "required": true,
+      "type": "resourceLocator",
+    },
+    {
+      "default": false,
+      "description": "Whether to return all results or only up to a given limit",
+      "displayName": "Return All",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "thirdPartyService",
+          ],
+        },
+      },
+      "name": "returnAll",
+      "type": "boolean",
+    },
+    {
+      "default": 50,
+      "description": "Max number of results to return",
+      "displayName": "Limit",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "thirdPartyService",
+          ],
+          "returnAll": [
+            false,
+          ],
+        },
+      },
+      "name": "limit",
+      "type": "number",
+      "typeOptions": {
+        "minValue": 1,
+      },
+    },
+    {
+      "default": "",
+      "description": "Match on name, slug or category",
+      "displayName": "Search",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "thirdPartyService",
+          ],
+        },
+      },
+      "name": "q",
+      "placeholder": "e.g. cloud",
+      "type": "string",
+    },
+    {
+      "default": "getAll",
+      "displayName": "Operation",
+      "displayOptions": {
+        "show": {
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "operation",
+      "noDataExpression": true,
+      "options": [
+        {
+          "action": "Delete a variable",
+          "description": "Delete a variable. Checks that read it get no value from their next run.",
+          "name": "Delete",
+          "value": "delete",
+        },
+        {
+          "action": "Get many variables",
+          "description": "List the organization variables and secrets that checks read (secret values are never returned)",
+          "name": "Get Many",
+          "value": "getAll",
+        },
+        {
+          "action": "Set a variable",
+          "description": "Create or replace a variable or secret, e.g. to rotate a password used by a browser check. Checks that read it are re-synced.",
+          "name": "Set",
+          "value": "set",
+        },
+      ],
+      "type": "options",
+    },
+    {
+      "default": "",
+      "description": "Shell-style name. Browser checks read it as process.env.NAME; HTTP, API and MCP checks as {{NAME}}.",
+      "displayName": "Name",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "set",
+            "delete",
+          ],
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "name",
+      "placeholder": "e.g. LOGIN_PASSWORD",
+      "required": true,
+      "type": "string",
+    },
+    {
+      "default": "",
+      "displayName": "Value",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "set",
+          ],
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "value",
+      "type": "string",
+      "typeOptions": {
+        "password": true,
+      },
+    },
+    {
+      "default": true,
+      "description": "Whether the value is write-only: it is never shown or returned again",
+      "displayName": "Secret",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "set",
+          ],
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "secret",
+      "type": "boolean",
+    },
+  ],
+  "subtitle": "={{$parameter["operation"] + ": " + $parameter["resource"]}}",
+  "usableAsTool": true,
+  "version": [
+    1,
+  ],
+}
+`;

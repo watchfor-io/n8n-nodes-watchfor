@@ -199,3 +199,42 @@ export function simplifyAnnouncement(announcement: IDataObject): IDataObject {
 		update_count: updates.length,
 	};
 }
+
+/** One live check: the verdict and the check's own result, without the allowance bookkeeping. */
+export function simplifyDiagnosticRun(run: IDataObject): IDataObject {
+	const location = (run.location ?? {}) as IDataObject;
+	const grade = (run.grade ?? null) as IDataObject | null;
+	return {
+		tool: run.tool,
+		target: run.target,
+		success: run.success,
+		error: run.error ?? null,
+		location: location.name ?? null,
+		region: location.region ?? null,
+		duration_ms: run.duration_ms,
+		grade: grade?.letter ?? null,
+		remaining_this_hour: run.remaining ?? null,
+		result: run.result,
+	};
+}
+
+/** Diagnose Target: the verdict, its findings and one line per underlying check. */
+export function simplifyDiagnosis(diagnosis: IDataObject): IDataObject {
+	const verdict = (diagnosis.verdict ?? {}) as IDataObject;
+	const checks = Array.isArray(diagnosis.checks) ? (diagnosis.checks as IDataObject[]) : [];
+	return {
+		target: diagnosis.target,
+		verdict: verdict.status ?? null,
+		summary: verdict.summary ?? null,
+		findings: verdict.findings ?? [],
+		checks: checks.map((check) => ({
+			check: check.check,
+			status: check.status,
+			success: check.success ?? null,
+			location: ((check.location ?? {}) as IDataObject).name ?? null,
+			grade: ((check.grade ?? {}) as IDataObject).letter ?? null,
+			detail: check.error ?? check.detail ?? check.reason ?? null,
+		})),
+		duration_ms: diagnosis.duration_ms,
+	};
+}

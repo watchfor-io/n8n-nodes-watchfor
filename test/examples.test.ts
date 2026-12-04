@@ -1,0 +1,51 @@
+import type { INodeProperties } from 'n8n-workflow';
+import { describe, expect, it } from 'vitest';
+import { WatchFor } from '../nodes/WatchFor/WatchFor.node';
+import bulk from '../examples/bulk-create-monitors-from-sheet.json';
+import deploy from '../examples/deploy-maintenance-window.json';
+import propagation from '../examples/dns-propagation-check.json';
+import expiry from '../examples/expiry-digest.json';
+import incidentToSlack from '../examples/incident-to-slack-and-jira.json';
+import enrichment from '../examples/incident-enrichment.json';
+import agent from '../examples/is-it-down-agent.json';
+import receiver from '../examples/webhook-alert-receiver.json';
+import audit from '../examples/weekly-domain-health-audit.json';
+import weekly from '../examples/weekly-sla-report-email.json';
+
+// The example workflows are documentation users import. They must keep matching the node:
+// every WatchFor node uses a resource and operation that exists, connections point at real
+// nodes, and no file carries credentials.
+type Workflow = { name: string; nodes: Array<{ name: string; type: string; parameters: Record<string, unknown>; credentials?: unknown }>; connections: Record<string, Record<string, Array<Array<{ node: string }>>>> };
+const examples = { bulk, deploy, propagation, expiry, incidentToSlack, enrichment, agent, receiver, audit, weekly } as unknown as Record<string, Workflow>;
+
+const properties = new WatchFor().description.properties as INodeProperties[];
+const operations = new Set<string>();
+for (const prop of properties.filter((p) => p.name === 'operation')) {
+	const resource = (prop.displayOptions?.show?.resource as string[])[0];
+	for (const option of (prop.options ?? []) as Array<{ value: string }>) operations.add(`${resource}.${option.value}`);
+}
+
+describe.each(Object.entries(examples))('example %s', (_name, workflow) => {
+	it('uses only existing WatchFor operations', () => {
+		for (const node of workflow.nodes) {
+			if (node.type === 'n8n-nodes-watchfor.watchFor' || node.type === 'n8n-nodes-watchfor.watchForTool') {
+				const key = `${String(node.parameters.resource)}.${String(node.parameters.operation)}`;
+				expect(operations.has(key), `${node.name}: ${key}`).toBe(true);
+			}
+		}
+	});
+
+	it('connects only nodes that exist', () => {
+		const names = new Set(workflow.nodes.map((node) => node.name));
+		for (const [source, outputs] of Object.entries(workflow.connections)) {
+			expect(names.has(source), source).toBe(true);
+			for (const branch of Object.values(outputs).flat()) {
+				for (const link of branch) expect(names.has(link.node), link.node).toBe(true);
+			}
+		}
+	});
+
+	it('contains no credentials', () => {
+		expect(JSON.stringify(workflow)).not.toMatch(/"credentials"|wf_live_[A-Za-z0-9]{8,}/);
+	});
+});

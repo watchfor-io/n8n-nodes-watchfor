@@ -127,6 +127,9 @@ function handle(method, path, query, body) {
 		return ok({ ...CATALOG.monitorTypes, data });
 	}
 	if (path === '/diagnostics' && method === 'GET') return ok(CATALOG.diagnostics);
+	if (path === '/plan') return ok({ object: 'plan', name: 'Mock', limits: { max_monitors: 100, api_requests_per_minute: 60, run_now_per_hour: 1 }, usage: { monitors: db.monitors.size } });
+	if (path === '/reports' && method === 'GET') return ok({ object: 'report', meta: { period: { label: 'Last 7 days' } }, summary: {}, monitors: [...db.monitors.values()].map((m) => ({ monitorId: m.id, name: m.name, type: m.type, uptimePct: 100, incidents: 0 })), totalMonitors: db.monitors.size, insights: [] });
+	if (path === '/notifications' || path === '/activity' || path === '/on-call') return list([]);
 	if (path === '/summary') return ok({ object: 'summary', monitors: { total: db.monitors.size }, incidents: {}, expiring: { soonest: [] } });
 
 	// ---- monitors
