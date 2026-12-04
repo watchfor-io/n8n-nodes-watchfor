@@ -1,0 +1,6 @@
+{
+	"output": "RELEASES.md",
+	"template": "keepachangelog",
+	"unreleased": false,
+	"commitLimit": false
+}

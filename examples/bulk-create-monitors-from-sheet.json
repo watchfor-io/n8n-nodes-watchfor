@@ -59,13 +59,13 @@
         "name": "={{ $json.name }}",
         "type": "={{ $json.type }}",
         "target": "={{ $json.target }}",
-        "interval": "={{ Number($json.interval) || 300 }}",
         "locations": "={{ String($json.locations || '').split(',').map((l) => l.trim()).filter(Boolean) }}",
         "config": {
           "mappingMode": "defineBelow",
           "value": null
         },
         "additionalFields": {
+          "interval": "={{ Number($json.interval) || 300 }}",
           "tags": "={{ $json.tags }}",
           "idempotencyKey": "=sheet-{{ $json.name }}-{{ $json.target }}"
         }

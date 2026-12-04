@@ -3,19 +3,38 @@ import type { IDataObject } from 'n8n-workflow';
 /**
  * Pure helpers for the polling trigger. They take the previous state and fresh API rows
  * and return what to emit plus the next state, so the dedup rules are unit-testable.
+ *
+ * Incident detection never compares timestamps: WatchFor dates an incident from its first
+ * failing check, so `started_at` can be minutes older than the moment the incident appears.
+ * New incidents are recognised by id (ids only grow), closed ones by leaving the open list.
  */
 
 export const EMITTED_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-/** Look-back used when asking for incidents that opened and closed between two polls. */
-export const OVERLAP_MS = 2 * 60 * 1000;
+/** Expiry keys carry the expiry date, so they can live long; a renewal produces a new key. */
+export const EXPIRY_KEY_TTL_MS = 400 * 24 * 60 * 60 * 1000;
 
 export type OpenIncidents = Record<string, { status: string }>;
 
+/** Older incident pages still to read after a poll stopped at its page budget. */
+export interface ResumePoint {
+	cursor: string;
+	/** Read down to (not including) this id. */
+	floor: number;
+}
+
+/** An incident that left the open list and still needs a lookup, with its status when last seen. */
+export interface PendingLookup {
+	id: string;
+	status: string;
+}
+
 export interface TriggerState {
 	key?: string;
+	/** Highest incident id seen so far. */
 	lastId?: number;
+	resume?: ResumePoint[];
 	open?: OpenIncidents;
-	lastPollAt?: number;
+	pending?: PendingLookup[];
 	statuses?: Record<string, string>;
 	emitted?: Record<string, number>;
 }
@@ -50,10 +69,31 @@ export function newlyAcknowledged(previous: OpenIncidents, currentRows: IDataObj
 	});
 }
 
-/** IDs that were open at the previous poll and are not open any more. */
-export function disappeared(previous: OpenIncidents, currentRows: IDataObject[]): string[] {
+/** Incidents that were open at the previous poll and are not open any more, with their old status. */
+export function disappeared(previous: OpenIncidents, currentRows: IDataObject[]): PendingLookup[] {
 	const now = new Set(currentRows.map((row) => String(row.id)));
-	return Object.keys(previous).filter((id) => !now.has(id));
+	return Object.entries(previous)
+		.filter(([id]) => !now.has(id))
+		.map(([id, value]) => ({ id, status: value.status }));
+}
+
+/**
+ * Lookups to do this poll and the ones carried to the next poll. Nothing is dropped: a burst of
+ * closed incidents is worked through over several polls.
+ */
+export function planLookups(
+	carried: PendingLookup[] | undefined,
+	fresh: PendingLookup[],
+	budget: number,
+): { now: PendingLookup[]; later: PendingLookup[] } {
+	const queue: PendingLookup[] = [];
+	const seen = new Set<string>();
+	for (const entry of [...(carried ?? []), ...fresh]) {
+		if (seen.has(entry.id)) continue;
+		seen.add(entry.id);
+		queue.push(entry);
+	}
+	return { now: queue.slice(0, budget), later: queue.slice(budget) };
 }
 
 export interface StatusChange {
@@ -80,11 +120,12 @@ export function toStatusMap(monitors: IDataObject[]): Record<string, string> {
 	return map;
 }
 
-/** Drops dedup keys older than the TTL so static data stays small. */
+/** Drops dedup keys past their TTL so static data stays small. */
 export function pruneEmitted(emitted: Record<string, number> | undefined, now: number): Record<string, number> {
 	const result: Record<string, number> = {};
 	for (const [key, at] of Object.entries(emitted ?? {})) {
-		if (now - at < EMITTED_TTL_MS) result[key] = at;
+		const ttl = key.startsWith('exp:') ? EXPIRY_KEY_TTL_MS : EMITTED_TTL_MS;
+		if (now - at < ttl) result[key] = at;
 	}
 	return result;
 }
@@ -108,4 +149,21 @@ export function takeUnemitted(
 
 export function expiryKey(item: IDataObject): string {
 	return `exp:${String(item.monitor_id)}:${String(item.kind)}:${String(item.expires_at)}`;
+}
+
+/** The expiry fields of a monitor's `latest` block, shaped like `/summary` → `expiring.soonest`. */
+export function expiryFromMonitor(monitor: IDataObject): IDataObject | undefined {
+	const latest = (monitor.latest ?? {}) as IDataObject;
+	const days = latest.days_until_expiry;
+	if (typeof days !== 'number') return undefined;
+	const kind = latest.kind === 'rdap' ? 'domain' : latest.kind === 'ssl' ? 'certificate' : undefined;
+	if (!kind) return undefined;
+	return {
+		monitor_id: monitor.id,
+		name: monitor.name,
+		kind,
+		target: monitor.target,
+		expires_at: latest.not_after ?? latest.expires_at ?? null,
+		days_left: days,
+	};
 }

@@ -35,7 +35,8 @@ export class WatchForApi implements ICredentialType {
 			name: 'baseUrl',
 			type: 'string',
 			default: 'https://watchfor.io/api/v1',
-			description: 'The WatchFor API address. Keep the default unless you were given another one.',
+			description:
+				'The WatchFor API address, ending in /api/v1. Keep the default unless you were given another https address.',
 		},
 	];
 

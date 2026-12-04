@@ -168,3 +168,28 @@ describe('watchForApiRequestAllItems', () => {
 		expect(ctx.requests).toHaveLength(2);
 	});
 });
+
+describe('base URL safety', () => {
+	it('refuses a plain-http base URL so the key is never sent unencrypted', async () => {
+		const ctx = createContext({ credentials: { apiKey: 'k', baseUrl: 'http://watchfor.io/api/v1' } });
+		const error = await watchForApiRequest.call(ctx as Any, 'GET', '/me').catch((e: unknown) => e);
+		expect((error as Error).message).toBe('The Base URL must start with https://');
+		expect(ctx.requests).toHaveLength(0);
+	});
+
+	it('allows plain http on loopback for local test setups', async () => {
+		const ctx = createContext({ credentials: { apiKey: 'k', baseUrl: 'http://127.0.0.1:4010/api/v1' } });
+		await watchForApiRequest.call(ctx as Any, 'GET', '/me');
+		expect(ctx.requests[0].baseURL).toBe('http://127.0.0.1:4010/api/v1');
+	});
+
+	it('points at the Base URL when the answer is not a WatchFor error (missing /api/v1)', async () => {
+		const ctx = createContext({
+			credentials: { apiKey: 'k', baseUrl: 'https://watchfor.io' },
+			responder: () => ({ statusCode: 404, body: '<!DOCTYPE html><html>' + 'x'.repeat(600) + '</html>' }),
+		});
+		const error = (await watchForApiRequest.call(ctx as Any, 'GET', '/monitors').catch((e: unknown) => e)) as NodeApiError;
+		expect(error.description).toContain('/api/v1');
+		expect(error.description).not.toContain('Check the ID');
+	});
+});

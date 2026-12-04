@@ -166,24 +166,13 @@ export const monitorFields: INodeProperties[] = [
 		displayOptions: show(R, ['create']),
 	},
 	{
-		displayName: 'Interval (Seconds)',
-		name: 'interval',
-		type: 'number',
-		required: true,
-		default: 300,
-		typeOptions: { minValue: 10 },
-		description:
-			'Seconds between checks. Your plan sets the minimum per monitor type (Account → Get Plan shows it).',
-		displayOptions: show(R, ['create']),
-	},
-	{
 		displayName: 'Location Names or IDs',
 		name: 'locations',
 		type: 'multiOptions',
 		default: [],
 		typeOptions: { loadOptionsMethod: 'getLocations' },
 		description:
-			'Probe locations that run the checks. At least one is needed for every type except Heartbeat; how many you can use depends on your plan. With an expression you can also pass location names such as "Frankfurt" or "London". Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			'Probe locations that run the checks. Most types need at least one (WatchFor says when a type places itself, as Heartbeat does); how many you can use depends on your plan. With an expression you can also pass names such as "Frankfurt" or "London". Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 		displayOptions: show(R, ['create']),
 	},
 	{
@@ -251,6 +240,15 @@ export const monitorFields: INodeProperties[] = [
 				description: 'Up to 500 characters',
 			},
 			idempotencyOption(),
+			{
+				displayName: 'Interval (Seconds)',
+				name: 'interval',
+				type: 'number',
+				default: 300,
+				typeOptions: { minValue: 10 },
+				description:
+					"Seconds between checks. Leave it out to use the type's default; your plan sets the minimum per type (Account → Get Plan shows it).",
+			},
 			{
 				displayName: 'Scheduling Strategy',
 				name: 'schedulingStrategy',

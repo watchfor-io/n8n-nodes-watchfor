@@ -9,7 +9,7 @@ import type {
 	IPollFunctions,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, sleep } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 export type WatchForContext =
 	| IExecuteFunctions
@@ -45,10 +45,22 @@ interface ApiErrorBody {
 	};
 }
 
+const LOOPBACK = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i;
+
+/**
+ * The API address from the credential. Plain http is refused (the API key would travel in clear
+ * text) except on loopback, which local test setups use.
+ */
 export async function getBaseUrl(this: WatchForContext): Promise<string> {
 	const credentials = await this.getCredentials(CREDENTIAL_NAME);
 	const configured = typeof credentials.baseUrl === 'string' ? credentials.baseUrl.trim() : '';
-	return (configured || DEFAULT_BASE_URL).replace(/\/+$/, '');
+	const baseUrl = (configured || DEFAULT_BASE_URL).replace(/\/+$/, '');
+	if (!/^https:\/\//i.test(baseUrl) && !LOOPBACK.test(baseUrl)) {
+		throw new NodeOperationError(this.getNode(), 'The Base URL must start with https://', {
+			description: `The credential's Base URL is "${baseUrl}". Use ${DEFAULT_BASE_URL} unless you were given another https address; over plain http the API key would be sent unencrypted.`,
+		});
+	}
+	return baseUrl;
 }
 
 function headerValue(headers: IDataObject | undefined, name: string): string | undefined {
@@ -127,6 +139,10 @@ export function buildApiError(
 			: `WatchFor answered with HTTP ${statusCode}`);
 
 	let hint = HINTS[code] ?? '';
+	if (statusCode === 404 && !envelope.error) {
+		// Not a WatchFor answer: usually a Base URL without /api/v1.
+		hint = `WatchFor did not recognise the address. Check the Base URL in the credential: it should end with /api/v1 (${DEFAULT_BASE_URL}).`;
+	}
 	const isLiveCheck = endpoint.startsWith('/diagnostics/');
 	if (isLiveCheck && code === 'forbidden') {
 		hint =

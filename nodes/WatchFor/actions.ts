@@ -80,27 +80,34 @@ function deleted(id: string, response?: unknown): IDataObject {
 	return { deleted: true, id, ...body };
 }
 
-/** Reads a resourceMapper parameter and returns only the values the user filled in. */
+/**
+ * Reads a resourceMapper parameter and returns only the values the user filled in.
+ * Strings are decoded as JSON only for fields the catalog types as array or object; a string
+ * field such as an HTTP request body that happens to hold JSON text is sent as text.
+ */
 function mappedValues(this: IExecuteFunctions, name: string, i: number): IDataObject {
-	let parameter: { value?: IDataObject | null } | undefined;
+	let parameter: { value?: IDataObject | null; schema?: Array<{ id: string; type?: string }> } | undefined;
 	try {
-		parameter = this.getNodeParameter(name, i, { value: null }) as { value?: IDataObject | null };
+		parameter = this.getNodeParameter(name, i, { value: null }) as typeof parameter;
 	} catch {
 		return {};
 	}
 	const values = parameter?.value ?? {};
+	const structured = new Set(
+		(parameter?.schema ?? []).filter((field) => field.type === 'array' || field.type === 'object').map((field) => field.id),
+	);
 	const result: IDataObject = {};
 	for (const [key, raw] of Object.entries(values)) {
 		if (raw === undefined || raw === null || raw === '') continue;
 		let value: unknown = raw;
-		if (typeof raw === 'string') {
-			const trimmed = raw.trim();
-			if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
-				try {
-					value = JSON.parse(trimmed);
-				} catch {
-					value = raw;
-				}
+		if (typeof raw === 'string' && structured.has(key)) {
+			try {
+				value = JSON.parse(raw);
+			} catch {
+				throw new NodeOperationError(this.getNode(), `'${key}' is not valid JSON`, {
+					itemIndex: i,
+					description: `This config field takes a JSON ${raw.trim().startsWith('{') ? 'object' : 'list'}, e.g. ["200", "204"].`,
+				});
 			}
 		}
 		result[key] = value as IDataObject[keyof IDataObject];
@@ -167,18 +174,14 @@ const monitor: Record<string, Handler> = {
 		const additional = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 		const type = this.getNodeParameter('type', i) as string;
 		const target = (this.getNodeParameter('target', i, '') as string).trim();
+		// Which types need locations is the API's call (heartbeat, ports and safe browsing place
+		// themselves); a missing list comes back as a 400 that names the field.
 		const locations = await resolveLocations.call(this, i, locationList(this.getNodeParameter('locations', i, [])));
-		if (type !== 'heartbeat' && locations.length === 0 && !additional.cloneFromMonitorId) {
-			throw new NodeOperationError(this.getNode(), "'Locations' needs at least one location", {
-				itemIndex: i,
-				description: 'Pick one or more probe locations. Only Heartbeat monitors run without locations.',
-			});
-		}
 		const body: IDataObject = compact({
 			name: this.getNodeParameter('name', i) as string,
 			type,
 			target: target || (type === 'heartbeat' ? 'heartbeat' : undefined),
-			interval: this.getNodeParameter('interval', i) as number,
+			interval: additional.interval ? (additional.interval as number) : undefined,
 			locations: locations.length ? locations : undefined,
 			schedulingStrategy: additional.schedulingStrategy,
 			description: additional.description,

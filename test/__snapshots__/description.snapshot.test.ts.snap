@@ -28,7 +28,7 @@ exports[`node and credential descriptions > WatchFor API credential 1`] = `
     },
     {
       "default": "https://watchfor.io/api/v1",
-      "description": "The WatchFor API address. Keep the default unless you were given another one.",
+      "description": "The WatchFor API address, ending in /api/v1. Keep the default unless you were given another https address.",
       "displayName": "Base URL",
       "name": "baseUrl",
       "type": "string",
@@ -913,7 +913,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -1312,7 +1312,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -1694,7 +1694,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -1946,7 +1946,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -2282,7 +2282,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "description": "Optional. Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
@@ -2630,7 +2630,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "description": "Optional. Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
@@ -3237,7 +3237,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "description": "Optional. Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
@@ -3463,7 +3463,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -3960,29 +3960,8 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "type": "string",
     },
     {
-      "default": 300,
-      "description": "Seconds between checks. Your plan sets the minimum per monitor type (Account → Get Plan shows it).",
-      "displayName": "Interval (Seconds)",
-      "displayOptions": {
-        "show": {
-          "operation": [
-            "create",
-          ],
-          "resource": [
-            "monitor",
-          ],
-        },
-      },
-      "name": "interval",
-      "required": true,
-      "type": "number",
-      "typeOptions": {
-        "minValue": 10,
-      },
-    },
-    {
       "default": [],
-      "description": "Probe locations that run the checks. At least one is needed for every type except Heartbeat; how many you can use depends on your plan. With an expression you can also pass location names such as "Frankfurt" or "London". Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "description": "Probe locations that run the checks. Most types need at least one (WatchFor says when a type places itself, as Heartbeat does); how many you can use depends on your plan. With an expression you can also pass names such as "Frankfurt" or "London". Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
       "displayName": "Location Names or IDs",
       "displayOptions": {
         "show": {
@@ -4092,11 +4071,21 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
           "type": "string",
+        },
+        {
+          "default": 300,
+          "description": "Seconds between checks. Leave it out to use the type's default; your plan sets the minimum per type (Account → Get Plan shows it).",
+          "displayName": "Interval (Seconds)",
+          "name": "interval",
+          "type": "number",
+          "typeOptions": {
+            "minValue": 10,
+          },
         },
         {
           "default": "roundrobin",
@@ -4698,7 +4687,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "Optional. If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+      "description": "Optional. Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
@@ -5340,7 +5329,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",
@@ -5764,7 +5753,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
-          "description": "If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
           "displayName": "Idempotency Key",
           "name": "idempotencyKey",
           "placeholder": "e.g. deploy-2026-12-04-api",

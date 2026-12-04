@@ -217,7 +217,7 @@ export function idempotencyOption(): INodeProperties {
 		default: '',
 		placeholder: 'e.g. deploy-2026-12-04-api',
 		description:
-			'If the same key is sent again within 24 hours, WatchFor replays the first response instead of acting twice. Useful when a workflow may retry.',
+			"Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
 	};
 }
 

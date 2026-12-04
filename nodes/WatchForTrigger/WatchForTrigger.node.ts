@@ -12,14 +12,16 @@ import { NodeApiError, NodeConnectionTypes } from 'n8n-workflow';
 import { simplifyIncident, simplifyMonitor, toList } from '../WatchFor/helpers';
 import { watchForApiRequest, watchForApiRequestAllItems } from '../WatchFor/transport';
 import {
-	disappeared,
 	diffStatuses,
+	disappeared,
+	expiryFromMonitor,
 	expiryKey,
 	maxIncidentId,
 	newlyAcknowledged,
-	OVERLAP_MS,
 	pickNewIncidents,
+	planLookups,
 	pruneEmitted,
+	type ResumePoint,
 	takeUnemitted,
 	toOpenMap,
 	toStatusMap,
@@ -28,8 +30,16 @@ import {
 
 type Row = IDataObject;
 
+/** Incident pages read per poll (100 each); older pages carry over to the next poll. */
 const MAX_INCIDENT_PAGES = 10;
+/** Incident lookups per poll for incidents that left the open list; the rest carry over. */
 const MAX_LOOKUPS_PER_POLL = 50;
+/** Pages of open incidents per status. */
+const MAX_OPEN_PAGES = 20;
+/** Monitors compared per poll for status changes (the largest plan has 250). */
+const MAX_MONITORS = 1000;
+/** SSL and Domain monitors read per type when the summary does not list them all. */
+const MAX_EXPIRY_LOOKUPS = 200;
 
 export class WatchForTrigger implements INodeType {
 	description: INodeTypeDescription = {
@@ -235,6 +245,7 @@ export class WatchForTrigger implements INodeType {
 			detected_at: detectedAt,
 			...(simplify ? simplifyIncident(row) : row),
 		});
+		// Server-side filters only when they are exact; the rest is filtered here.
 		const incidentQuery = (): IDataObject => {
 			const qs: IDataObject = {};
 			if (severities.size === 1) qs.severity = [...severities][0];
@@ -246,25 +257,20 @@ export class WatchForTrigger implements INodeType {
 
 		if (event === 'incident.opened') {
 			if (manual) {
-				const latest = await watchForApiRequestAllItems.call(this, '/incidents', incidentQuery(), 50, {
-					maxPages: 1,
-				});
+				const latest = await watchForApiRequestAllItems.call(this, '/incidents', incidentQuery(), 50, { maxPages: 1 });
 				const sample = latest.find(incidentAllowed);
 				output = sample ? [incidentOut(sample, event)] : [];
 			} else if (staticData.lastId === undefined) {
-				const latest = await watchForApiRequestAllItems.call(this, '/incidents', {}, 1, { maxPages: 1 });
-				staticData.lastId = maxIncidentId(latest, 0);
+				staticData.lastId = await highestIncidentId.call(this);
+				staticData.emitted = {};
 				return null;
 			} else {
-				const lastId = staticData.lastId;
-				const rows = await watchForApiRequestAllItems.call(this, '/incidents', incidentQuery(), undefined, {
-					maxPages: MAX_INCIDENT_PAGES,
-					stopWhen: (row) => Number(row.id) <= lastId,
-				});
-				staticData.lastId = maxIncidentId(rows, lastId);
-				output = pickNewIncidents(rows, lastId)
-					.filter(incidentAllowed)
-					.map((row) => incidentOut(row, event));
+				const emitted = pruneEmitted(staticData.emitted, now);
+				const fresh = await scanNewIncidents.call(this, staticData, incidentQuery());
+				output = takeUnemitted(fresh.filter(incidentAllowed), (row) => `opn:${String(row.id)}`, emitted, now).map(
+					(row) => incidentOut(row, event),
+				);
+				staticData.emitted = emitted;
 			}
 		} else if (event === 'incident.acknowledged' || event === 'incident.resolved') {
 			const wantAck = event === 'incident.acknowledged';
@@ -284,32 +290,12 @@ export class WatchForTrigger implements INodeType {
 				const sample = rows.find(incidentAllowed);
 				output = sample ? [incidentOut(sample, event)] : [];
 			} else {
-				const open = [
-					...(await watchForApiRequestAllItems.call(this, '/incidents', { status: 'firing' }, undefined, {
-						maxPages: 20,
-					})),
-					...(await watchForApiRequestAllItems.call(this, '/incidents', { status: 'acknowledged' }, undefined, {
-						maxPages: 20,
-					})),
-				];
-				if (staticData.open === undefined || staticData.lastPollAt === undefined) {
-					// Incidents that closed just before activation fall inside the next poll's
-					// look-back window; mark them as seen so they are not reported as new.
-					const recentlyClosed = await watchForApiRequestAllItems.call(
-						this,
-						'/incidents',
-						{ status: 'resolved', since: new Date(now - OVERLAP_MS).toISOString() },
-						undefined,
-						{ maxPages: 5 },
-					);
-					const emitted: Record<string, number> = {};
-					for (const row of recentlyClosed) {
-						emitted[`res:${String(row.id)}`] = now;
-						if (row.acknowledged_at) emitted[`ack:${String(row.id)}`] = now;
-					}
+				const open = await openIncidents.call(this);
+				if (staticData.open === undefined || staticData.lastId === undefined) {
 					staticData.open = toOpenMap(open);
-					staticData.lastPollAt = now;
-					staticData.emitted = emitted;
+					staticData.lastId = Math.max(await highestIncidentId.call(this), maxIncidentId(open, 0));
+					staticData.pending = [];
+					staticData.emitted = {};
 					return null;
 				}
 
@@ -319,56 +305,45 @@ export class WatchForTrigger implements INodeType {
 
 				if (wantAck) candidates.push(...newlyAcknowledged(previous, open));
 
-				// Incidents that left the open set since the last poll.
-				const gone = disappeared(previous, open).slice(0, MAX_LOOKUPS_PER_POLL);
-				for (const id of gone) {
-					let row: Row | undefined;
+				// Incidents that opened after the last poll and are already closed never showed up as
+				// open. They are found by id, not by time.
+				for (const row of await scanNewIncidents.call(this, staticData, {})) {
+					if (row.status !== 'resolved' || previous[String(row.id)]) continue;
+					if (!wantAck || row.acknowledged_at) candidates.push(row);
+				}
+
+				// Incidents that left the open list. A burst larger than the lookup budget carries over.
+				const lookups = planLookups(staticData.pending, disappeared(previous, open), MAX_LOOKUPS_PER_POLL);
+				for (const entry of lookups.now) {
+					let row: Row;
 					try {
-						row = (await watchForApiRequest.call(this, 'GET', `/incidents/${encodeURIComponent(id)}`)) as Row;
+						row = await watchForApiRequest.call(this, 'GET', `/incidents/${encodeURIComponent(entry.id)}`);
 					} catch (error) {
 						// A deleted incident (404) has nothing to report; anything else should surface.
 						if ((error as { httpCode?: string }).httpCode === '404') continue;
 						throw new NodeApiError(this.getNode(), error as JsonObject);
 					}
 					if (wantAck) {
-						if (previous[id]?.status === 'firing' && row.acknowledged_at) candidates.push(row);
+						if (entry.status === 'firing' && row.acknowledged_at) candidates.push(row);
 					} else if (row.status === 'resolved') {
 						candidates.push(row);
 					}
 				}
 
-				// Incidents that opened and closed between two polls never showed up as open.
-				const since = new Date(staticData.lastPollAt - OVERLAP_MS).toISOString();
-				const recent = await watchForApiRequestAllItems.call(
-					this,
-					'/incidents',
-					{ status: 'resolved', since },
-					undefined,
-					{ maxPages: 5 },
-				);
-				for (const row of recent) {
-					if (previous[String(row.id)]) continue;
-					if (wantAck ? Boolean(row.acknowledged_at) : true) candidates.push(row);
-				}
-
 				const prefix = wantAck ? 'ack' : 'res';
-				const fresh = takeUnemitted(
-					candidates.filter(incidentAllowed),
-					(row) => `${prefix}:${String(row.id)}`,
-					emitted,
-					now,
-				);
-				output = fresh
+				output = takeUnemitted(candidates.filter(incidentAllowed), (row) => `${prefix}:${String(row.id)}`, emitted, now)
 					.sort((a, b) => Number(a.id) - Number(b.id))
 					.map((row) => incidentOut(row, event));
 
 				staticData.open = toOpenMap(open);
-				staticData.lastPollAt = now;
+				staticData.lastId = Math.max(staticData.lastId ?? 0, maxIncidentId(open, 0));
+				staticData.pending = lookups.later;
 				staticData.emitted = emitted;
 			}
 		} else if (event === 'monitor.status_changed') {
 			const toStatuses = new Set(toList(filters.toStatuses));
-			const monitors = await watchForApiRequestAllItems.call(this, '/monitors', {}, undefined, { maxPages: 100 });
+			const page = await readMonitors.call(this);
+			const monitors = page.rows;
 			const monitorOut = (monitor: Row, previousStatus: string | null): IDataObject => ({
 				event,
 				detected_at: detectedAt,
@@ -389,30 +364,25 @@ export class WatchForTrigger implements INodeType {
 					.filter((change) => monitorAllowed(change.monitor.id))
 					.filter((change) => !toStatuses.size || toStatuses.has(String(change.monitor.status)))
 					.map((change) => monitorOut(change.monitor, change.previousStatus));
-				staticData.statuses = toStatusMap(monitors);
+				// When the page budget cut the list, keep what we knew about the monitors not read.
+				staticData.statuses = page.complete
+					? toStatusMap(monitors)
+					: { ...staticData.statuses, ...toStatusMap(monitors) };
 			}
 		} else if (event === 'certificate.expiring') {
 			const kinds = new Set(toList(filters.kinds ?? ['certificate', 'domain']));
-			const summary = (await watchForApiRequest.call(this, 'GET', '/summary')) as Row;
-			const expiring = ((summary.expiring as Row | undefined)?.soonest as Row[] | undefined) ?? [];
-			const due = expiring
-				.filter((item) => kinds.size === 0 || kinds.has(String(item.kind)))
-				.filter((item) => monitorAllowed(item.monitor_id))
-				.filter((item) => Number(item.days_left) < expiryDays);
+			const items = (await expiringItems.call(this, kinds)).filter((item) => monitorAllowed(item.monitor_id));
+			const due = items.filter((item) => Number(item.days_left) < expiryDays);
 			const toOut = (item: Row): IDataObject => ({
 				event: item.kind === 'domain' ? 'domain.expiring' : 'certificate.expiring',
 				detected_at: detectedAt,
 				...item,
 			});
 			if (manual) {
-				const sample = due[0] ?? expiring.find((item) => kinds.has(String(item.kind)));
+				const sample = due[0] ?? items[0];
 				output = sample ? [toOut(sample)] : [];
 			} else {
 				const emitted = pruneEmitted(staticData.emitted, now);
-				// Keep expiry keys for a year: the key carries the expiry date, so a renewal is a new key.
-				for (const [entry, at] of Object.entries(staticData.emitted ?? {})) {
-					if (entry.startsWith('exp:')) emitted[entry] = at;
-				}
 				output = takeUnemitted(due, expiryKey, emitted, now).map(toOut);
 				staticData.emitted = emitted;
 			}
@@ -421,6 +391,112 @@ export class WatchForTrigger implements INodeType {
 		if (output.length === 0) return null;
 		return [this.helpers.returnJsonArray(output)];
 	}
+}
+
+/** Highest incident id in the organization (0 when there are none). */
+async function highestIncidentId(this: IPollFunctions): Promise<number> {
+	const latest = await watchForApiRequestAllItems.call(this, '/incidents', {}, 1, { maxPages: 1 });
+	return maxIncidentId(latest, 0);
+}
+
+/** Every open incident: firing and acknowledged. */
+async function openIncidents(this: IPollFunctions): Promise<Row[]> {
+	const firing = await watchForApiRequestAllItems.call(this, '/incidents', { status: 'firing' }, undefined, {
+		maxPages: MAX_OPEN_PAGES,
+	});
+	const acknowledged = await watchForApiRequestAllItems.call(this, '/incidents', { status: 'acknowledged' }, undefined, {
+		maxPages: MAX_OPEN_PAGES,
+	});
+	return [...firing, ...acknowledged];
+}
+
+interface DownwardPage {
+	rows: Row[];
+	/** Set when the page budget ran out before reaching the floor. */
+	cursor?: string;
+}
+
+/** Reads incidents newest first, from `cursor` (or the top) down to ids above `floor`. */
+async function readIncidentsDown(
+	this: IPollFunctions,
+	qs: IDataObject,
+	cursor: string | undefined,
+	floor: number,
+): Promise<DownwardPage> {
+	const rows: Row[] = [];
+	let next = cursor;
+	for (let page = 0; page < MAX_INCIDENT_PAGES; page++) {
+		const response = (await watchForApiRequest.call(this, 'GET', '/incidents', undefined, {
+			...qs,
+			limit: 100,
+			cursor: next,
+		})) as { data?: Row[]; has_more?: boolean; next_cursor?: string | null };
+		const data = Array.isArray(response.data) ? response.data : [];
+		for (const row of data) {
+			if (Number(row.id) <= floor) return { rows };
+			rows.push(row);
+		}
+		if (!response.has_more || !response.next_cursor) return { rows };
+		next = response.next_cursor;
+	}
+	return { rows, cursor: next };
+}
+
+/**
+ * Incidents with ids above the last one seen, oldest first. When a burst is larger than the page
+ * budget, the older pages are remembered as resume points and read on the next polls, so no
+ * incident is skipped.
+ */
+async function scanNewIncidents(this: IPollFunctions, state: TriggerState, qs: IDataObject): Promise<Row[]> {
+	const floor = state.lastId ?? 0;
+	const rows: Row[] = [];
+	const resume: ResumePoint[] = [];
+	for (const point of state.resume ?? []) {
+		const page = await readIncidentsDown.call(this, qs, point.cursor, point.floor);
+		rows.push(...page.rows);
+		if (page.cursor) resume.push({ cursor: page.cursor, floor: point.floor });
+	}
+	const top = await readIncidentsDown.call(this, qs, undefined, floor);
+	rows.push(...top.rows);
+	if (top.cursor) resume.push({ cursor: top.cursor, floor });
+	state.resume = resume;
+	state.lastId = maxIncidentId(top.rows, floor);
+	return pickNewIncidents(rows, Number.NEGATIVE_INFINITY);
+}
+
+/** Monitors, bounded so one poll stays well inside the per-minute request budget. */
+async function readMonitors(this: IPollFunctions): Promise<{ rows: Row[]; complete: boolean }> {
+	const rows = await watchForApiRequestAllItems.call(this, '/monitors', {}, MAX_MONITORS + 1, {
+		maxPages: Math.ceil((MAX_MONITORS + 1) / 100),
+	});
+	return { rows: rows.slice(0, MAX_MONITORS), complete: rows.length <= MAX_MONITORS };
+}
+
+/**
+ * Every monitored certificate and domain with its expiry. The summary lists the ten soonest; when
+ * the organization has more, each SSL and Domain monitor is read, so expired ones cannot hide the
+ * rest.
+ */
+async function expiringItems(this: IPollFunctions, kinds: Set<string>): Promise<Row[]> {
+	const summary = (await watchForApiRequest.call(this, 'GET', '/summary')) as Row;
+	const expiring = (summary.expiring ?? {}) as Row;
+	const soonest = (Array.isArray(expiring.soonest) ? expiring.soonest : []) as Row[];
+	const monitored =
+		Number(((expiring.certificates ?? {}) as Row).monitored ?? 0) + Number(((expiring.domains ?? {}) as Row).monitored ?? 0);
+	if (monitored <= soonest.length) {
+		return soonest.filter((item) => kinds.size === 0 || kinds.has(String(item.kind)));
+	}
+	const types = [kinds.has('certificate') || kinds.size === 0 ? 'ssl' : '', kinds.has('domain') || kinds.size === 0 ? 'rdap' : ''].filter(Boolean);
+	const items: Row[] = [];
+	for (const type of types) {
+		const monitors = await watchForApiRequestAllItems.call(this, '/monitors', { type }, MAX_EXPIRY_LOOKUPS, { maxPages: 5 });
+		for (const monitor of monitors) {
+			const detail = (await watchForApiRequest.call(this, 'GET', `/monitors/${encodeURIComponent(String(monitor.id))}`)) as Row;
+			const item = expiryFromMonitor(detail);
+			if (item) items.push(item);
+		}
+	}
+	return items.sort((a, b) => Number(a.days_left) - Number(b.days_left));
 }
 
 /** Monitor IDs that carry at least one of the tags, or undefined when no tag filter is set. */

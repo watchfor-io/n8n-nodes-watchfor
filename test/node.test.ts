@@ -1,9 +1,9 @@
-import { NodeOperationError, type IDataObject, type INodeProperties } from 'n8n-workflow';
+import type { IDataObject, INodeProperties } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 import { WatchFor } from '../nodes/WatchFor/WatchFor.node';
 import { createContext } from './helpers/context';
 import { assertMatchesOpenApi } from './helpers/openapi';
-import { defaultResponder, LOCATIONS, MONITOR, OPERATION_PARAMS, rl } from './helpers/operations';
+import { defaultResponder, LOCATIONS, MONITOR, OPERATION_PARAMS, OPERATION_VARIANTS, rl } from './helpers/operations';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -52,10 +52,14 @@ describe('Monitor', () => {
 			name: 'Marketing site',
 			type: 'http',
 			target: 'https://example.com',
-			interval: 60,
 			locations: 'Frankfurt, London',
-			config: { mappingMode: 'defineBelow', value: { method: 'HEAD', timeoutSeconds: 10, followRedirects: null, expectedStatusCodes: '["200","204"]' } },
+			config: {
+				mappingMode: 'defineBelow',
+				value: { method: 'HEAD', timeoutSeconds: 10, followRedirects: null, expectedStatusCodes: '["200","204"]' },
+				schema: [{ id: 'expectedStatusCodes', type: 'array' }],
+			},
 			additionalFields: {
+				interval: 60,
 				tags: 'prod, web',
 				contactGroupIds: ['g1'],
 				configJson: '{"timeoutSeconds": 12}',
@@ -77,19 +81,45 @@ describe('Monitor', () => {
 		expect(output).toHaveLength(1);
 	});
 
-	it('refuses to create a non-heartbeat monitor without locations, with a readable message', async () => {
-		const error = await run({
+	it('leaves the location rule to the API: types that place themselves are sent without locations', async () => {
+		for (const type of ['safe_browsing', 'ports']) {
+			const { ctx } = await run({
+				resource: 'monitor',
+				operation: 'create',
+				name: 'x',
+				type,
+				target: 'example.com',
+				locations: [],
+				additionalFields: {},
+			});
+			expect(ctx.requests[0].body).toEqual({ name: 'x', type, target: 'example.com' });
+		}
+	});
+
+	it('omits the interval so the API applies the default for the type', async () => {
+		const { ctx } = await run({ resource: 'monitor', operation: 'create', name: 'x', type: 'http', target: 'https://example.com', locations: [LOCATIONS[0].id], additionalFields: {} });
+		expect(ctx.requests[0].body).not.toHaveProperty('interval');
+	});
+
+	it('sends a JSON-looking string field as text and decodes only array or object fields', async () => {
+		const { ctx } = await run({
 			resource: 'monitor',
 			operation: 'create',
-			name: 'x',
-			type: 'http',
-			target: 'https://example.com',
-			interval: 60,
-			locations: [],
+			name: 'GraphQL',
+			type: 'api',
+			target: 'https://example.com/graphql',
+			locations: [LOCATIONS[0].id],
+			config: {
+				mappingMode: 'defineBelow',
+				value: { requestBody: '{"query":"{ ping }"}', expectedStatusCodes: '["200"]' },
+				schema: [
+					{ id: 'requestBody', type: 'string' },
+					{ id: 'expectedStatusCodes', type: 'array' },
+				],
+			},
 			additionalFields: {},
-		}).catch((e: unknown) => e);
-		expect(error).toBeInstanceOf(NodeOperationError);
-		expect((error as Error).message).toContain('Locations');
+		});
+		expect((ctx.requests[0].body as { config: unknown }).config).toEqual({ requestBody: '{"query":"{ ping }"}', expectedStatusCodes: ['200'] });
 	});
 
 	it('creates a heartbeat monitor without target or locations', async () => {
@@ -99,9 +129,8 @@ describe('Monitor', () => {
 			name: 'Nightly backup',
 			type: 'heartbeat',
 			target: '',
-			interval: 86400,
 			locations: [],
-			additionalFields: {},
+			additionalFields: { interval: 86400 },
 		});
 		expect(ctx.requests[0].body).toEqual({ name: 'Nightly backup', type: 'heartbeat', target: 'heartbeat', interval: 86400 });
 	});
@@ -332,6 +361,15 @@ describe('Every operation', () => {
 
 	it.each(declared)('%s → %s sends a request that exists in the WatchFor OpenAPI spec', async (resource, operation) => {
 		const { ctx, output } = await run({ resource, operation, ...OPERATION_PARAMS[resource][operation] });
+		expect(ctx.requests.length).toBeGreaterThan(0);
+		for (const request of ctx.requests) assertMatchesOpenApi(request);
+		expect(output.length).toBeGreaterThan(0);
+	});
+});
+
+describe('Every operation with all optional fields', () => {
+	it.each(OPERATION_VARIANTS)('%s → %s (full parameter set) matches the spec, types and enums included', async (resource, operation, params) => {
+		const { ctx, output } = await run({ resource, operation, ...params });
 		expect(ctx.requests.length).toBeGreaterThan(0);
 		for (const request of ctx.requests) assertMatchesOpenApi(request);
 		expect(output.length).toBeGreaterThan(0);

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Instant alerts from a WatchFor Webhook channel\n1. Activate this workflow and copy the production URL of **WatchFor webhook** (it must be reachable from the internet).\n2. In WatchFor: Alerting → Channels & contacts → New channel → Webhook. Paste the URL and set an HMAC secret.\n3. Put the same secret in the **Crypto** credential of **Compute signature**.\n\nThe signature is HMAC-SHA256 of the raw body, sent as `X-WatchFor-Signature: sha256=<hex>`. Raw Body must stay on.",
+        "content": "## Instant alerts from a WatchFor Webhook channel\n1. Activate this workflow and copy the production URL of **WatchFor webhook** (it must be reachable from the internet).\n2. In WatchFor: Alerting → Channels & contacts → New channel → Webhook. Paste the URL and set an HMAC secret.\n3. Put the same secret in the **Crypto** credential of **Compute signature**.\n\nThe signature is HMAC-SHA256 of the raw body, sent as `X-WatchFor-Signature: sha256=<hex>`. Raw Body must stay on. Requests whose signed `timestamp` is older than 10 minutes are ignored, so a captured request cannot be replayed.",
         "width": 480,
         "height": 300
       },
@@ -72,14 +72,24 @@
                 "operation": "equals",
                 "name": "filter.operator.equals"
               }
+            },
+            {
+              "id": "78e4c49a-53cf-5fa1-a488-08dec0c62428",
+              "leftValue": "={{ DateTime.fromISO($('WatchFor webhook').item.json.body.timestamp) > $now.minus({ minutes: 10 }) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ],
           "combinator": "and"
         },
         "options": {}
       },
-      "id": "66e44aef-1621-5480-9228-6028b474bbc6",
-      "name": "Signature valid?",
+      "id": "b2c048e1-61a6-523d-a8eb-81978835b9a0",
+      "name": "Signed and recent?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
@@ -169,8 +179,8 @@
     },
     {
       "parameters": {},
-      "id": "9e9809d3-81d1-52a2-9b99-e6001e0fe47a",
-      "name": "Ignore unsigned",
+      "id": "4341e7a6-cbb9-5bc7-b4ac-d590cbabff53",
+      "name": "Ignore unsigned or stale",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
@@ -195,14 +205,14 @@
       "main": [
         [
           {
-            "node": "Signature valid?",
+            "node": "Signed and recent?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Signature valid?": {
+    "Signed and recent?": {
       "main": [
         [
           {
@@ -213,7 +223,7 @@
         ],
         [
           {
-            "node": "Ignore unsigned",
+            "node": "Ignore unsigned or stale",
             "type": "main",
             "index": 0
           }

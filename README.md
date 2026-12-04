@@ -49,7 +49,9 @@ WatchFor through n8n's built-in [MCP Client](#ai-agents).
    - **Read** scope: every Get operation and the trigger.
    - **Write** scope: also create, update, delete, acknowledge, resolve and live diagnostics.
 2. In n8n, add a **WatchFor API** credential and paste the key (`wf_live_…`).
-3. Leave **Base URL** at `https://watchfor.io/api/v1` unless you were given another address.
+3. Leave **Base URL** at `https://watchfor.io/api/v1` unless you were given another address. It
+   must be https and end with `/api/v1`; the node refuses plain http so the key is never sent
+   unencrypted (loopback addresses are allowed for local tests).
 
 The credential test calls `GET /me`. Scopes, expiry and rotation:
 [watchfor.io/docs/api/authentication](https://watchfor.io/docs/api/authentication).
@@ -96,7 +98,12 @@ Details that save time:
   workflows need; turn it off for the full object.
 - **Delete** operations return `{ "deleted": true, "id": "…" }` so the next node still runs.
 - **Idempotency Key** is available on creates and on actions such as Run Check Now: a workflow
-  retry with the same key does not create a second monitor or spend a second check.
+  retry with the same key does not create a second monitor or spend a second check. With several
+  items, make the key unique per item with an expression such as `{{ 'create-' + $json.name }}`;
+  one fixed key would replay the first item's result, or be refused when the bodies differ.
+- **Interval** is optional on Create monitor: leave it out and WatchFor uses the type's default
+  for your plan. Which types need locations is decided by WatchFor too (Heartbeat, for example,
+  places itself); a missing location comes back as an error that names the field.
 
 A few settings are not in the REST API and therefore not in the node: creating notification
 channels, changing on-call schedules and muting alerts stay in the WatchFor dashboard
@@ -151,6 +158,11 @@ Verify the signature before acting on the payload. Without a Code node:
   the channel's secret.
 - **If** node: `{{ 'sha256=' + $json.signature }}` is equal to
   `{{ $('Webhook').item.json.headers['x-watchfor-signature'] }}`.
+
+- Add a second condition that rejects replays:
+  `{{ DateTime.fromISO($('Webhook').item.json.body.timestamp) > $now.minus({ minutes: 10 }) }}`
+  is true. `timestamp` is inside the signed body, so it cannot be changed without breaking the
+  signature, and a captured request stops working after ten minutes.
 
 Hash the raw bytes, never a re-serialized `$json.body`: WatchFor's JSON escapes characters such
 as `<` and `>`, so a re-encoded body hashes differently.
@@ -241,7 +253,9 @@ npm run dev       # starts n8n with the node loaded and rebuilds on change (Dock
   error cases, the versioning policy and the release checklist.
 
 Releases are published to npm from GitHub Actions with npm provenance
-([`publish.yml`](.github/workflows/publish.yml)), started by a version tag.
+([`publish.yml`](.github/workflows/publish.yml)), started by a version tag. `npm run release`
+bumps the version, tags and pushes; it writes commit-based notes to `RELEASES.md`, while
+`CHANGELOG.md` stays hand-written.
 
 ## Resources
 

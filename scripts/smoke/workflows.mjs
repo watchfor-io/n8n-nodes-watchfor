@@ -47,7 +47,7 @@ const read = chain('watchforSmokeRead', 'WatchFor smoke: read', [
 
 const write = chain('watchforSmokeWrite', 'WatchFor smoke: write with cleanup', [
 	['Contact Group Create', { resource: 'contactGroup', operation: 'create', name: 'n8n smoke group', additionalFields: { description: 'Temporary, no members' } }],
-	['Monitor Create', { resource: 'monitor', operation: 'create', name: 'n8n smoke monitor', type: 'http', target: 'https://example.com/', interval: 300, locations: ['Frankfurt'], config: { mappingMode: 'defineBelow', value: { method: 'GET', timeoutSeconds: 10 } }, additionalFields: { tags: TAG, isPaused: true, contactGroupIds: [ref('Contact Group Create')] } }],
+	['Monitor Create', { resource: 'monitor', operation: 'create', name: 'n8n smoke monitor', type: 'http', target: 'https://example.com/', locations: ['Frankfurt'], config: { mappingMode: 'defineBelow', value: { method: 'GET', timeoutSeconds: 10 } }, additionalFields: { interval: 300, tags: TAG, isPaused: true, contactGroupIds: [ref('Contact Group Create')] } }],
 	['Monitor Update', { resource: 'monitor', operation: 'update', monitorId: rl(ref('Monitor Create')), updateFields: { interval: 600 } }],
 	['Monitor Get', { resource: 'monitor', operation: 'get', monitorId: rl(ref('Monitor Create')), simplify: false }],
 	['Alert Rule Create', { resource: 'alertRule', operation: 'create', monitorId: rl(ref('Monitor Create')), name: 'n8n smoke slow', metric: 'response_time', operator: '>', value: '5000', additionalFields: { severity: 'warning', contactGroupId: ref('Contact Group Create') } }],

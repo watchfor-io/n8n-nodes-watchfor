@@ -109,7 +109,7 @@ export const OPERATION_PARAMS: Record<string, Record<string, IDataObject>> = {
 	monitor: {
 		bulkAction: { bulkAction: 'resume', monitorIds: `${MONITOR}, 232f56c8-791b-4ec3-a0cb-77683c57672d` },
 		checkNow: { monitorId: rl(MONITOR) },
-		create: { name: 'API', type: 'http', target: 'https://example.com/health', interval: 300, locations: [LOCATIONS[2].id], additionalFields: { schedulingStrategy: 'roundrobin', isPaused: true, description: 'Health endpoint' } },
+		create: { name: 'API', type: 'http', target: 'https://example.com/health', locations: [LOCATIONS[2].id], additionalFields: { interval: 300, schedulingStrategy: 'roundrobin', isPaused: true, description: 'Health endpoint' } },
 		delete: { monitorId: rl(MONITOR) },
 		get: { monitorId: rl(MONITOR), simplify: true },
 		getAll: { returnAll: false, limit: 2, filters: { tag: 'prod', type: 'http' }, simplify: true },
@@ -151,3 +151,81 @@ export const OPERATION_PARAMS: Record<string, Record<string, IDataObject>> = {
 	},
 };
 
+
+/**
+ * Second parameter sets with every optional field filled in, so optional body fields and filters
+ * reach the spec checker too (types and enum values included).
+ */
+export const OPERATION_VARIANTS: Array<[string, string, IDataObject]> = [
+	['monitor', 'create', {
+		name: 'Full', type: 'http', target: 'https://example.com', locations: [LOCATIONS[0].id, LOCATIONS[1].id],
+		config: { mappingMode: 'defineBelow', value: { method: 'POST', timeoutSeconds: 9, requestHeaders: '[{"name":"X-Test","value":"1"}]' }, schema: [{ id: 'requestHeaders', type: 'array' }] },
+		additionalFields: { cloneFromMonitorId: MONITOR, configJson: '{"followRedirects": false}', contactGroupIds: ['g1', 'g2'], description: 'All fields', idempotencyKey: 'k-1', interval: 120, schedulingStrategy: 'parallel', isPaused: true, tags: 'prod, api:v2' },
+	}],
+	['monitor', 'update', {
+		monitorId: rl(MONITOR),
+		updateFields: { configJson: '{"timeoutSeconds": 20}', contactGroupIds: ['g1'], description: 'Updated', interval: 600, locations: ['London'], name: 'Renamed', schedulingStrategy: 'random', tags: 'prod', target: 'https://example.org' },
+	}],
+	['monitor', 'getAll', { returnAll: false, limit: 7, filters: { q: 'api', status: 'degraded', tag: 'prod', type: 'dns' }, simplify: false }],
+	['monitor', 'getChecks', { monitorId: rl(MONITOR), returnAll: false, limit: 5, checkFilters: { hours: 48, success: 'passed' }, simplify: false, includeLocations: true }],
+	['monitor', 'getUptime', { monitorId: rl(MONITOR), period: '1h', series: false }],
+	['incident', 'getAll', { returnAll: false, limit: 5, filters: { monitorId: MONITOR, severity: 'warning', since: '2026-11-01T00:00:00Z', status: 'acknowledged', until: '2026-12-01T00:00:00Z' }, simplify: true }],
+	['incident', 'updatePostmortem', {
+		incidentId: rl('9'),
+		postmortemFields: {
+			title: 'Outage', severity: 'critical', root_cause_category: 'capacity', status: 'draft', summary: 's', impact: 'i', root_cause: 'r', detection: 'd', resolution: 'res', what_went_well: 'w', what_could_have_gone_better: 'b',
+			addTimeline: { entry: [{ at: '2026-12-04T10:00:00Z', text: 'Paged' }] },
+			addActionItems: { item: [{ title: 'Fix', due_date: '2026-12-20T00:00:00Z' }, { title: 'Docs' }] },
+		},
+	}],
+	['incident', 'getStats', { period: '90d' }],
+	['maintenanceWindow', 'create', {
+		name: 'Weekly', startsAt: '2027-01-15T02:00:00Z', durationMinutes: 45,
+		additionalFields: { description: 'Patch night', excludeFromSla: false, idempotencyKey: 'mw-1', markMaintenance: false, monitorIds: [MONITOR], monitorTags: 'db, cache', recurrence: 'weekly', recurrenceUntil: '2027-06-30T00:00:00Z', suppressAlerts: true, timezone: 'Europe/Vilnius' },
+	}],
+	['maintenanceWindow', 'update', {
+		maintenanceWindowId: rl('w1'),
+		updateFields: { description: 'Moved', durationMinutes: 30, enabled: true, excludeFromSla: true, monitorIds: [MONITOR], monitorTags: 'db', name: 'Moved', startsAt: '2027-01-16T02:00:00Z', suppressAlerts: false },
+	}],
+	['statusPage', 'create', {
+		name: 'Acme', slug: 'acme',
+		additionalFields: { autoPublishIncidents: true, description: 'Status', dimUntrackedDays: true, logoPosition: 'center', password: 's3cret', isPublic: false, theme: 'dark', idempotencyKey: 'sp-1' },
+	}],
+	['statusPage', 'update', {
+		statusPageId: rl(PAGE),
+		updateFields: { autoPublishIncidents: false, description: 'New', dimUntrackedDays: false, logoPosition: 'right', password: 'n3w', isPublic: true, theme: 'light', name: 'Acme 2', slug: 'acme-2' },
+	}],
+	['statusPageComponent', 'create', {
+		statusPageId: rl(PAGE), name: 'Payments',
+		additionalFields: { description: 'Card payments', displayMode: 'collapsible_group', monitorIds: [MONITOR], monitorTags: 'payments', publicCause: 'full', thirdPartyComponents: 'API', thirdPartyServiceSlug: 'stripe', idempotencyKey: 'c-1' },
+	}],
+	['announcement', 'create', {
+		statusPageId: rl(PAGE), title: 'Degraded', body: 'Looking into it',
+		additionalFields: { affectedComponentIds: ['c1', 'c2'], affectedMonitorIds: `${MONITOR}`, idempotencyKey: 'a-1', severity: 'major', status: 'identified' },
+	}],
+	['announcement', 'update', {
+		statusPageId: rl(PAGE), announcementId: rl('a1'), body: 'Monitoring the fix',
+		updateFields: { affectedComponentIds: ['c1'], affectedMonitorIds: `${MONITOR}`, severity: 'critical', status: 'monitoring', title: 'Payments degraded' },
+	}],
+	['alertRule', 'create', {
+		monitorId: rl(MONITOR), name: 'Slow', metric: 'response_time', operator: '>=', value: '2500',
+		additionalFields: { contactGroupId: 'g1', durationWindow: 120, failureThreshold: 2, minFailedProbes: 2, regions: ['europe', 'north-america'], severity: 'critical', idempotencyKey: 'r-1' },
+	}],
+	['alertRule', 'update', {
+		monitorId: rl(MONITOR), alertRuleId: rl('r1'),
+		updateFields: { contactGroupId: 'g2', durationWindow: 60, enabled: true, failureThreshold: 3, metric: 'success', minFailedProbes: 1, name: 'Down', operator: '==', regions: ['asia'], severity: 'warning', value: 'false' },
+	}],
+	['contact', 'create', { name: 'Ops', email: 'ops@example.com', additionalFields: { groupIds: ['g1'], idempotencyKey: 'ct-1', phone: '+37060000001' } }],
+	['contact', 'update', { contactId: rl('c1'), updateFields: { email: 'ops2@example.com', groupIds: ['g2'], name: 'Ops 2', phone: '+37060000002' } }],
+	['contactGroup', 'create', { name: 'Night', additionalFields: { contactIds: ['c1'], description: 'Night shift', idempotencyKey: 'cg-1' } }],
+	['contactGroup', 'update', { contactGroupId: rl('g1'), updateFields: { contactIds: ['c1', 'c2'], description: 'All', name: 'Everyone' } }],
+	['activity', 'getAll', { returnAll: false, limit: 3, filters: { entity_id: MONITOR, entity_type: 'monitor', q: 'paused', since: '2026-12-01T00:00:00Z', until: '2026-12-04T00:00:00Z' } }],
+	['notification', 'getAll', { returnAll: false, limit: 3, filters: { channel_type: 'slack', incident_id: 12, monitor_id: MONITOR, since: '2026-12-01T00:00:00Z', status: 'sent', until: '2026-12-04T00:00:00Z' } }],
+	['report', 'get', { period: 'custom', from: '2026-11-01T00:00:00Z', to: '2026-11-30T00:00:00Z', reportOptions: { insights: false, monitors_table: false, response_time: false, monitor_ids: MONITOR, tags: 'prod' } }],
+	['report', 'updateSchedule', { frequency: 'monthly', scheduleFields: { enabled: false, recipients: '' } }],
+	['host', 'getAll', { returnAll: false, limit: 5, filters: { status: 'never' }, simplify: false }],
+	['diagnostic', 'run', { diagnostic: 'dns-lookup', target: 'example.com', locationId: LOCATIONS[0].id, options: { mappingMode: 'defineBelow', value: { recordType: 'MX' } }, optionsJson: '{}', simplify: false, idempotencyKey: 'd-1' }],
+	['diagnostic', 'diagnoseTarget', { target: 'example.com', maxLocations: 1, locationIds: [LOCATIONS[1].id], simplify: false }],
+	['variable', 'set', { name: 'API_TOKEN', value: 'abc', secret: false }],
+	['thirdPartyService', 'getAll', { returnAll: true, q: '' }],
+];

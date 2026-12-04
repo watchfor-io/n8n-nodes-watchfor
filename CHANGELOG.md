@@ -27,6 +27,11 @@ First release.
 - Usable as an AI Agent tool.
 - 429 handling with `Retry-After`, cursor pagination with Return All and Limit,
   readable API errors, Continue On Fail support, idempotency keys.
+- The trigger finds new incidents by id rather than by time, works through bursts over several
+  polls (open, acknowledged, resolved and closed incidents alike) and reads every SSL and Domain
+  monitor when the organization has more expiring items than the summary lists.
+- Plain-http Base URLs are refused; a Base URL without `/api/v1` gets a hint instead of a
+  misleading "not found".
 - Ten example workflows in `examples/`, including three built on live checks: incident
   enrichment, a weekly domain health audit and a DNS propagation check.
 - Quality bar in `QUALITY.md`; description snapshot tests, a contract test against the live

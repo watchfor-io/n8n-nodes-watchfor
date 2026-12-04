@@ -56,6 +56,7 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
 
 | Case | Expected behaviour | Checked by |
 | --- | --- | --- |
+| Base URL is plain http or misses /api/v1 | refused before any request / hint names the Base URL | `transport.test.ts` |
 | No monitors / empty list | Get Many returns no items (n8n shows "No output data"); the trigger emits nothing | live smoke test |
 | Invalid or revoked key | Credential test fails with "Unauthorized"; nodes show the API message + where to create keys | `transport.test.ts`, live |
 | Read-only key on a write, plan-gated feature | 403 with the API message + hint about scope or plan; live checks name Location/plan | `node.test.ts`, live |
@@ -78,12 +79,16 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
   request.
 - Package versions follow semver: a new node version is a minor release; removing an operation
   is never done without a deprecation period.
+- Changes made before the first npm release (such as moving Create monitor's Interval into
+  Additional Fields) need no new node version: no saved workflow can depend on them yet.
 
 ## 6. API contract
 
-- `test/node.test.ts` runs every operation and checks each request (method, path, query
-  parameters, body fields, required fields) against `test/fixtures/openapi.json`.
-- `test/contract.test.ts` does the same against the live `https://watchfor.io/openapi.json`
+- `test/node.test.ts` runs every operation, plus a second parameter set with every optional field
+  filled in, and checks each request (method, path, query parameters, body fields, required
+  fields, value types and enum values) against `test/fixtures/openapi.json`.
+- `test/contract.test.ts` does the same, plus two polls of every trigger event, against the live
+  `https://watchfor.io/openapi.json`
   (`npm run test:contract`), on every pull request and weekly; a failing scheduled run opens an
   issue. When the API changes, refresh the fixture from the live spec in the same pull request.
 
@@ -96,8 +101,9 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
    one trigger poll, the example workflows import.
 3. README, CHANGELOG and the WatchFor docs page (https://watchfor.io/docs/api/n8n) updated;
    example workflows still import and use existing operations (`test/examples.test.ts`).
-4. Version bumped (`npm run release` locally: bumps, tags, pushes; the tag starts the publish
-   workflow with provenance).
+4. CHANGELOG.md updated by hand, then `npm run release` locally: bumps the version, writes
+   commit-based notes to RELEASES.md (`.auto-changelog`), tags and pushes; the tag starts the
+   publish workflow with provenance.
 5. After publish: `npx @n8n/scan-community-package n8n-nodes-watchfor` passes.
 
 ## 8. Verification self-check (2026-12-04)
