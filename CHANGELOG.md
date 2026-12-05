@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+
 ### Added
 
 - `examples/incident-command-center.json`: a critical incident from the first alert to the
