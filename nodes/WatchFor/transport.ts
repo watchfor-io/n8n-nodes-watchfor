@@ -143,6 +143,10 @@ export function buildApiError(
 		// Not a WatchFor answer: usually a Base URL without /api/v1.
 		hint = `WatchFor did not recognise the address. Check the Base URL in the credential: it should end with /api/v1 (${DEFAULT_BASE_URL}).`;
 	}
+	if (code === 'conflict' && /^\/maintenance-windows\/[^/]+\/complete$/.test(endpoint)) {
+		hint =
+			'Only a running window can be ended now. A window planned for later, switched off or already over is refused and left unchanged; the message above says which. Maintenance Window → Get shows its state. To cancel a planned window, use Delete, or Update with Enabled off.';
+	}
 	const isLiveCheck = endpoint.startsWith('/diagnostics/');
 	if (isLiveCheck && code === 'forbidden') {
 		hint =

@@ -252,9 +252,19 @@ function handle(method, path, query, body) {
 	// ---- maintenance windows
 	if (path === '/maintenance-windows' && method === 'GET') return list([...db.windows.values()]);
 	if (path === '/maintenance-windows' && method === 'POST') {
-		const w = { id: randomUUID(), object: 'maintenance_window', name: body.name, description: body.description ?? null, monitor_ids: body.monitorIds ?? [], monitor_tags: body.monitorTags ?? [], starts_at: body.startsAt, duration_minutes: body.durationMinutes, timezone: body.timezone ?? 'UTC', recurrence: body.recurrence ?? 'once', suppress_alerts: body.suppressAlerts ?? true, exclude_from_sla: body.excludeFromSla ?? true, enabled: true, state: 'upcoming', created_at: now(), updated_at: now() };
+		const w = { id: randomUUID(), object: 'maintenance_window', name: body.name, description: body.description ?? null, monitor_ids: body.monitorIds ?? [], monitor_tags: body.monitorTags ?? [], starts_at: body.startsAt, duration_minutes: body.durationMinutes, timezone: body.timezone ?? 'UTC', recurrence: body.recurrence ?? 'once', suppress_alerts: body.suppressAlerts ?? true, exclude_from_sla: body.excludeFromSla ?? true, enabled: true, state: Date.parse(body.startsAt) <= Date.now() ? 'active' : 'upcoming', created_at: now(), updated_at: now() };
 		db.windows.set(w.id, w);
 		return ok(w, 201);
+	}
+	if ((m = path.match(/^\/maintenance-windows\/([^/]+)\/complete$/)) && method === 'POST') {
+		const w = db.windows.get(m[1]);
+		if (!w) return err(404, 'not_found', 'Maintenance window not found');
+		const start = Date.parse(w.starts_at);
+		const plannedEnd = start + w.duration_minutes * 60_000;
+		const running = w.enabled && w.state !== 'ended' && start <= Date.now() && Date.now() < plannedEnd;
+		if (!running) return err(409, 'conflict', `This maintenance window is not running (${w.state})`);
+		Object.assign(w, { state: 'ended', next_run_at: null, updated_at: now() });
+		return ok({ ...w, ended_at: now(), planned_end_at: new Date(plannedEnd).toISOString() });
 	}
 	if ((m = path.match(/^\/maintenance-windows\/([^/]+)$/))) {
 		const w = db.windows.get(m[1]);

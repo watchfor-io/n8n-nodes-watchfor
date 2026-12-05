@@ -101,6 +101,7 @@ export const OPERATION_PARAMS: Record<string, Record<string, IDataObject>> = {
 	location: { getAll: {} },
 	maintenanceWindow: {
 		create: { name: 'DB upgrade', startsAt: '2027-01-15T02:00:00Z', durationMinutes: 30, additionalFields: { monitorTags: 'db', suppressAlerts: true, recurrence: 'once', timezone: 'Europe/Vilnius' } },
+		complete: { maintenanceWindowId: rl('w1') },
 		delete: { maintenanceWindowId: rl('w1') },
 		get: { maintenanceWindowId: rl('w1'), simplify: true },
 		getAll: { returnAll: false, limit: 5, filters: { state: 'upcoming' }, simplify: true },
@@ -187,6 +188,7 @@ export const OPERATION_VARIANTS: Array<[string, string, IDataObject]> = [
 		maintenanceWindowId: rl('w1'),
 		updateFields: { description: 'Moved', durationMinutes: 30, enabled: true, excludeFromSla: true, monitorIds: [MONITOR], monitorTags: 'db', name: 'Moved', startsAt: '2027-01-16T02:00:00Z', suppressAlerts: false },
 	}],
+	['maintenanceWindow', 'complete', { maintenanceWindowId: rl('6a761e5b-0082-4620-98a4-174306e4fb3f'), idempotencyKey: 'mw-end-1' }],
 	['statusPage', 'create', {
 		name: 'Acme', slug: 'acme',
 		additionalFields: { autoPublishIncidents: true, description: 'Status', dimUntrackedDays: true, logoPosition: 'center', password: 's3cret', isPublic: false, theme: 'dark', idempotencyKey: 'sp-1' },

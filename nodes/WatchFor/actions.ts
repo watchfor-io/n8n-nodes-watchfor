@@ -607,6 +607,14 @@ const maintenanceWindow: Record<string, Handler> = {
 		return deleted(id, response);
 	},
 
+	async complete(i) {
+		const id = getLocatorValue.call(this, 'maintenanceWindowId', i);
+		return watchForApiRequest.call(this, 'POST', `/maintenance-windows/${enc(id)}/complete`, undefined, undefined, {
+			itemIndex: i,
+			idempotencyKey: idempotencyKey.call(this, i),
+		});
+	},
+
 	async get(i) {
 		const id = getLocatorValue.call(this, 'maintenanceWindowId', i);
 		const response = (await watchForApiRequest.call(this, 'GET', `/maintenance-windows/${enc(id)}`, undefined, undefined, {

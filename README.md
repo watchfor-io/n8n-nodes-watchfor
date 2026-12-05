@@ -17,7 +17,7 @@ into reports, and give AI agents a way to check whether something is down.
 
 The package has two nodes and one credential:
 
-- **WatchFor**: 19 resources and 83 operations over the WatchFor REST API. Works as an AI Agent tool.
+- **WatchFor**: 19 resources and 84 operations over the WatchFor REST API. Works as an AI Agent tool.
 - **WatchFor Trigger**: starts a workflow when an incident opens, is acknowledged or resolved,
   when a monitor changes status, or when a certificate or domain is close to expiry.
 - **WatchFor API** credential: an API key from Settings → API keys.
@@ -134,7 +134,7 @@ and checks appear without a node update.
 | **Host** | Create (returns the agent token once), Delete, Get, Get Many, Get Metrics, Rotate Token |
 | **Incident** | Acknowledge, Exclude From Uptime, Get, Get Many, Get Post-Mortem, Get Stats, Include in Uptime, Mark as Maintenance, Resolve, Update Post-Mortem |
 | **Location** | Get Many |
-| **Maintenance Window** | Create, Delete, Get, Get Many, Update |
+| **Maintenance Window** | Create, Delete, End Now (end a running window early: alerts resume and the uptime exclusion stops at once; the window stays on record, a recurring window keeps its next runs), Get, Get Many, Update |
 | **Monitor** | Bulk Action (pause, resume or delete up to 100), Create (all 35 monitor types, config fields loaded per type), Delete, Get, Get Check, Get Checks (with per-location breakdown), Get Many, Get Types, Get Uptime, Pause, Resume, Run Check Now, Set Expected Change, Update |
 | **Notification** | Get Many (alert delivery log per channel, including failures) |
 | **On-Call Schedule** | Get Many (who is on call now, upcoming shifts) |
@@ -337,6 +337,10 @@ n8n 2.50.7 against the WatchFor API before release, with notifications swapped f
   runs over hundreds of items, use **Loop Over Items** with a **Wait** node.
 - **Run Check Now** has its own budget, one per monitor per hour. When it is used up the node
   stops at once and says when the next check is allowed.
+- **Maintenance Window → End Now** works on a running window only. A window planned for later,
+  switched off or already over is refused (`409`) and left as it is; to cancel a planned window,
+  delete it. Set an **Idempotency Key** when the node may run twice (Retry On Fail, a re-run CI
+  job): the retry returns the first answer instead of the refusal.
 - **Live checks** (Diagnostic → Run and Diagnose Target) send real traffic from WatchFor's probe
   IPs and spend an hourly allowance per check, plus an hourly cap on distinct targets.
   **Diagnostic → Get Many** shows what is left for each check. When an allowance is used up the
