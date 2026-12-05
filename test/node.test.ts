@@ -259,6 +259,45 @@ describe('Incident', () => {
 	});
 });
 
+describe('Maintenance window', () => {
+	const WINDOW = '6a761e5b-0082-4620-98a4-174306e4fb3f';
+	const ended = {
+		id: WINDOW, object: 'maintenance_window', name: 'Deploy api', state: 'ended', recurrence: 'once', enabled: true,
+		starts_at: '2026-12-05T10:00:00Z', duration_minutes: 30, next_run_at: null,
+		ended_at: '2026-12-05T10:07:12Z', planned_end_at: '2026-12-05T10:30:00Z',
+	};
+
+	it('End Now posts to /complete without a body, sends the idempotency key and returns the window as WatchFor sends it', async () => {
+		const { ctx, output } = await run(
+			{ resource: 'maintenanceWindow', operation: 'complete', maintenanceWindowId: rl(WINDOW), idempotencyKey: 'deploy-42-end' },
+			{ responder: () => ({ body: ended }) },
+		);
+		expect(ctx.requests).toHaveLength(1);
+		expect(ctx.requests[0]).toMatchObject({ method: 'POST', url: `/maintenance-windows/${WINDOW}/complete` });
+		expect(ctx.requests[0].body).toBeUndefined();
+		expect(ctx.requests[0].headers['Idempotency-Key']).toBe('deploy-42-end');
+		expect(output[0].json).toEqual(ended);
+	});
+
+	it('End Now on a window that is not running shows the API message and says what to do instead', async () => {
+		const error = await run(
+			{ resource: 'maintenanceWindow', operation: 'complete', maintenanceWindowId: rl(WINDOW) },
+			{ responder: () => ({ statusCode: 409, body: { error: { code: 'conflict', message: 'This maintenance window is not running (upcoming)' } } }) },
+		).catch((e: unknown) => e);
+		expect((error as Error).message).toBe('This maintenance window is not running (upcoming)');
+		expect((error as { description?: string }).description).toContain('Only a running window can be ended now');
+		expect((error as { description?: string }).description).toContain('Delete');
+	});
+
+	it('keeps the generic conflict hint for other operations', async () => {
+		const error = await run(
+			{ resource: 'maintenanceWindow', operation: 'update', maintenanceWindowId: rl(WINDOW), updateFields: { enabled: false } },
+			{ responder: () => ({ statusCode: 409, body: { error: { code: 'conflict', message: 'Conflict' } } }) },
+		).catch((e: unknown) => e);
+		expect((error as { description?: string }).description).toContain('current state of the object');
+	});
+});
+
 describe('Diagnostic', () => {
 	it('sends target, merged options and a resolved location', async () => {
 		const { ctx } = await run({

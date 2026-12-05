@@ -3305,6 +3305,12 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
           "value": "delete",
         },
         {
+          "action": "End a maintenance window now",
+          "description": "End a running maintenance window now, e.g. when the deploy it covered has finished: alerts resume at once and the uptime exclusion stops now instead of at the planned end. The window stays on record; for a recurring window only the current run ends. Returns the window with ended_at and planned_end_at. A window that is not running (planned, switched off or already over) is refused and nothing changes.",
+          "name": "End Now",
+          "value": "complete",
+        },
+        {
           "action": "Get a maintenance window",
           "description": "Retrieve a maintenance window",
           "name": "Get",
@@ -3318,7 +3324,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "action": "Update a maintenance window",
-          "description": "Update a maintenance window, or disable it",
+          "description": "Update a maintenance window, or disable it. To end a running window early, use End Now.",
           "name": "Update",
           "value": "update",
         },
@@ -3335,6 +3341,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayOptions": {
         "show": {
           "operation": [
+            "complete",
             "delete",
             "get",
             "update",
@@ -3579,7 +3586,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": true,
-          "description": "Whether the window is active. Set to false to disable it without deleting it.",
+          "description": "Whether the window is active. Set to false to disable it without deleting it. To end a running window now, use End Now: it also stops the uptime exclusion at once.",
           "displayName": "Enabled",
           "name": "enabled",
           "type": "boolean",
@@ -3725,6 +3732,24 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
       "name": "simplify",
       "type": "boolean",
+    },
+    {
+      "default": "",
+      "description": "Optional. Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+      "displayName": "Idempotency Key",
+      "displayOptions": {
+        "show": {
+          "operation": [
+            "complete",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "idempotencyKey",
+      "placeholder": "e.g. deploy-2026-12-04-api",
+      "type": "string",
     },
     {
       "default": "getAll",

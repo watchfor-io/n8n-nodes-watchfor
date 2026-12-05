@@ -21,7 +21,8 @@ WATCHFOR_API_KEY=... WATCHFOR_BASE_URL=https://<your-staging-host>/api/v1 SMOKE_
 The container listens on 127.0.0.1 only and is removed when the script ends; the
 `n8n-watchfor-smoke-data` volume stays for inspection (`podman volume rm n8n-watchfor-smoke-data`
 to clean up). Use a key of a test organization: write runs create a paused monitor, a contact
-group, an alert rule and a maintenance window in 2030, and delete them again.
+group, an alert rule, a maintenance window in 2030 and one that starts now and is ended at once
+with End Now (it covers only the paused smoke monitor), and delete them again.
 
 What the script does not cover and still needs a person: opening the node forms in the editor
 (light and dark), the trigger over several polls, and the AI Agent tool path. The steps used for

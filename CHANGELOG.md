@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- **Maintenance Window → End Now**. A deploy that finished early used to leave its maintenance
+  window running: Update with Enabled off brought alerts back, but the time up to the planned end
+  still counted as maintenance and was left out of uptime and SLA, and Delete removed the window
+  from the record. End Now ends a running window at this moment: alerts resume at once, the
+  uptime exclusion stops now, the window stays on record, and a recurring window ends only the
+  current run. The output is the window with `ended_at` and `planned_end_at`. A window that is not
+  running is refused and nothing changes; the node then says how to cancel a planned window
+  instead. An optional Idempotency Key makes a retry return the first answer instead of the
+  refusal. Also available to AI agents that use the node as a tool.
+
 ## [0.1.2] - 2026-12-05
 
 ### Added

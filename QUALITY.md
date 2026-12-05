@@ -63,6 +63,7 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
 | 429 rate limit | waits `Retry-After` ≤ 60 s, retries 3×, then explains | `transport.test.ts` |
 | Run Check Now budget, live-check allowance | stops at once with when it frees up and where to see what is left | `transport.test.ts`, `node.test.ts` |
 | Deleted or unknown monitor ID | 404 with "Check the ID…" | live |
+| Maintenance Window → End Now on a window that is not running | 409 with the API message + how to cancel a planned window; nothing changes; a retry with the same Idempotency Key replays the first answer | `node.test.ts`, smoke (mock), live |
 | Bad config value | 400 with the field and the allowed values | live |
 
 ## 5. Versioning: never break saved workflows

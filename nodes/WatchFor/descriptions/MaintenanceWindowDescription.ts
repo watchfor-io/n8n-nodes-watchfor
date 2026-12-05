@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { idempotencyOption, returnAllAndLimit, show, simpleLocator, simplifyField } from './common';
+import { idempotencyField, idempotencyOption, returnAllAndLimit, show, simpleLocator, simplifyField } from './common';
 
 const R = 'maintenanceWindow';
 
@@ -25,6 +25,13 @@ export const maintenanceWindowOperations: INodeProperties[] = [
 				action: 'Delete a maintenance window',
 			},
 			{
+				name: 'End Now',
+				value: 'complete',
+				description:
+					'End a running maintenance window now, e.g. when the deploy it covered has finished: alerts resume at once and the uptime exclusion stops now instead of at the planned end. The window stays on record; for a recurring window only the current run ends. Returns the window with ended_at and planned_end_at. A window that is not running (planned, switched off or already over) is refused and nothing changes.',
+				action: 'End a maintenance window now',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Retrieve a maintenance window',
@@ -39,7 +46,7 @@ export const maintenanceWindowOperations: INodeProperties[] = [
 			{
 				name: 'Update',
 				value: 'update',
-				description: 'Update a maintenance window, or disable it',
+				description: 'Update a maintenance window, or disable it. To end a running window early, use End Now.',
 				action: 'Update a maintenance window',
 			},
 		],
@@ -70,7 +77,7 @@ const monitorTargetOptions: INodeProperties[] = [
 export const maintenanceWindowFields: INodeProperties[] = [
 	simpleLocator(
 		R,
-		['delete', 'get', 'update'],
+		['complete', 'delete', 'get', 'update'],
 		'maintenanceWindowId',
 		'Maintenance Window',
 		'searchMaintenanceWindows',
@@ -201,7 +208,8 @@ export const maintenanceWindowFields: INodeProperties[] = [
 				name: 'enabled',
 				type: 'boolean',
 				default: true,
-				description: 'Whether the window is active. Set to false to disable it without deleting it.',
+				description:
+					'Whether the window is active. Set to false to disable it without deleting it. To end a running window now, use End Now: it also stops the uptime exclusion at once.',
 			},
 			{
 				displayName: 'Exclude From SLA',
@@ -256,4 +264,5 @@ export const maintenanceWindowFields: INodeProperties[] = [
 		],
 	},
 	simplifyField(R, ['get', 'getAll']),
+	idempotencyField(R, ['complete']),
 ];
