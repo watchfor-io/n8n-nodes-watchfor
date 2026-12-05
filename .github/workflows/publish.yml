@@ -21,10 +21,10 @@
 #   1. Log in to npmjs.com and open your package's settings.
 #   2. Under "Publish access" → "Trusted Publishers", click "Add a publisher".
 #   3. Select GitHub Actions and fill in:
-#        Repository owner: <your-github-username-or-org>
-#        Repository name:  <your-repo-name>
+#        Repository owner: watchfor-io
+#        Repository name:  n8n-nodes-watchfor
 #        Workflow name:    publish.yml
-#        Environment:      (leave blank unless you use GitHub Environments)
+#        Environment:      release
 #   4. Leave the NPM_TOKEN secret unset in this repository. GitHub's OIDC
 #      token is used instead — no secret ever touches your repo settings.
 #
@@ -65,6 +65,8 @@ jobs:
   publish:
     name: Publish to npm
     runs-on: ubuntu-latest
+    # A maintainer (watchfor-release) approves every npm publish.
+    environment: release
 
     permissions:
       # Required to mint an OIDC token for npm provenance attestation.
