@@ -7,6 +7,14 @@ updates:
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
+    ignore:
+      # TypeScript and ESLint follow the toolchain @n8n/node-cli ships (eslint 9,
+      # typescript-eslint 8): a major jump breaks `n8n-node lint` and the n8n
+      # verification scan. Bump them by hand together with @n8n/node-cli.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
     directory: '/'
