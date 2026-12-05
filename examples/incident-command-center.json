@@ -1,0 +1,1144 @@
+{
+  "name": "WatchFor: incident command center",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Incident command center\nWhen WatchFor opens a critical incident, this workflow checks the target live from three regions, looks for a commit in the hour before, writes a short summary, opens a Jira issue and posts to Slack. No acknowledgement in 10 minutes: it escalates. On resolve: a reply in the Slack thread, a Jira comment and a post-mortem draft.\n\n**Setup:** WatchFor, Slack, Jira, GitHub and OpenAI credentials (any chat model works), the Slack channels, the Jira project, and your repository in the URL of **Commits, last 60 min**. **No LLM?** Select **Summarize with AI** and its model and press D. Choosing the regions needs a paid WatchFor plan; post-mortems need Starter or above.",
+        "height": 150,
+        "width": 1180,
+        "color": 5
+      },
+      "id": "5fb8b84c-7dd3-5cd5-8b2f-73245c4a08be",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -290
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Trigger\nA new critical incident, polled every minute.",
+        "height": 280,
+        "width": 180,
+        "color": 7
+      },
+      "id": "6433945b-6701-5b0b-95f1-54f04034401d",
+      "name": "Stage 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -115
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Is it everywhere?\nHTTP from Frankfurt, London and N. Virginia, plus TLS and DNS. Regions are set in **Plan live checks**.",
+        "height": 280,
+        "width": 580,
+        "color": 7
+      },
+      "id": "9c5cfbd7-f711-5c03-99c3-afdc3df3ce99",
+      "name": "Stage 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -115
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 · Did we just deploy?\nCommits on the default branch in the hour before. Private repository: choose your GitHub credential under Authentication. No access: \"no deploy info\".",
+        "height": 280,
+        "width": 380,
+        "color": 7
+      },
+      "id": "935cd05e-d66c-5384-8c7a-638af5b688ac",
+      "name": "Stage 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        760,
+        -115
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4 · Summary\nThe model sees only the evidence and is told not to guess. No model, or it fails: the template writes it.",
+        "height": 415,
+        "width": 580,
+        "color": 7
+      },
+      "id": "ac5464f3-5d90-52af-9656-ed21ed3d74b8",
+      "name": "Stage 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        195
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5 · Tell people\nJira issue with the full evidence, then Slack with the summary and both links. Linear user? Swap in **Linear → Create Issue**.",
+        "height": 415,
+        "width": 580,
+        "color": 7
+      },
+      "id": "b9cf9c22-a4c9-5836-bd58-6349618386f5",
+      "name": "Stage 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        195
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Keep the thread\nA data table row links the incident to its Slack post and Jira issue for step 7. Created on the first run.",
+        "height": 280,
+        "width": 380,
+        "color": 7
+      },
+      "id": "66687bae-30f2-5e2a-8d7f-7a4f89098495",
+      "name": "Keep",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6 · Escalate if nobody reacts\n10 minutes later, still not acknowledged: post to the escalation channel. To page someone, swap in **PagerDuty → Create Incident**.",
+        "height": 280,
+        "width": 780,
+        "color": 7
+      },
+      "id": "6190c3a5-36e1-5dab-a74a-7bd8662b6285",
+      "name": "Stage 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        360,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7 · Close the loop\nOn resolve: reply in the Slack thread, comment on the Jira issue (add **Jira → Update** with a status to close it), and start the WatchFor post-mortem with the timeline.",
+        "height": 280,
+        "width": 980,
+        "color": 7
+      },
+      "id": "6b21410a-fa7a-52cf-9bb2-2c78e6515ddc",
+      "name": "Stage 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        950
+      ]
+    },
+    {
+      "parameters": {
+        "event": "incident.opened",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "severities": [
+            "critical"
+          ]
+        },
+        "simplify": true
+      },
+      "id": "91d3df15-d11a-5523-b0c9-cc3155e6ecda",
+      "name": "New critical incident",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "monitor",
+        "operation": "get",
+        "monitorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.monitor_id }}"
+        },
+        "simplify": true
+      },
+      "id": "fd7f06f2-9fc2-513e-b3e1-7cf2ad9296e3",
+      "name": "Get monitor",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        200,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Five live checks per incident, run by the next node: HTTP from three regions, then TLS and DNS\n// once. Region names are WatchFor locations (WatchFor > Location > Get Many lists them).\n// Made for HTTP and API monitors. For other monitor types pick other checks (Diagnostic > Get Many).\nconst REGIONS = ['Frankfurt', 'London', 'N. Virginia'];\n\nreturn $input.all().flatMap((item, index) => {\n  const incident = $('New critical incident').itemMatching(index).json;\n  const target = String(item.json.target || '');\n  // No URL class in the Code node sandbox: strip scheme, path and port by hand.\n  const host = target.replace(/^[a-z][a-z0-9+.-]*:\\/\\//i, '').split(/[/?#]/)[0].replace(/:\\d+$/, '');\n  const url = /^https?:\\/\\//i.test(target) ? target : `https://${host}/`;\n  const checks = [\n    ...REGIONS.map((location) => ({ check: 'http-headers', target: url, location })),\n    { check: 'tls-grade', target: host, location: '' },\n    { check: 'dns-lookup', target: host, location: '' },\n  ];\n  return checks.map((check) => ({ json: { incident_id: incident.id, ...check }, pairedItem: { item: index } }));\n});"
+      },
+      "id": "614cdf30-65ba-5f36-9754-e9c9f85bc169",
+      "name": "Plan live checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "diagnostic",
+        "operation": "run",
+        "diagnostic": "={{ $json.check }}",
+        "target": "={{ $json.target }}",
+        "locationId": "={{ $json.location }}",
+        "options": {
+          "mappingMode": "defineBelow",
+          "value": null
+        },
+        "optionsJson": "{}",
+        "simplify": true
+      },
+      "id": "38943d62-b8a9-59b6-a0f3-70558420239f",
+      "name": "Run live checks",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/acme/payments-api/commits",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "since",
+              "value": "={{ DateTime.fromISO($('New critical incident').first().json.started_at).minus({ minutes: 60 }).toUTC().toISO() }}"
+            },
+            {
+              "name": "per_page",
+              "value": "10"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8e2f74c3-656e-5cea-951e-a3716a13a160",
+      "name": "Commits, last 60 min",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One evidence object per incident: where the target fails and where it answers right now,\n// TLS, DNS, and the commits on the default branch in the hour before the incident started.\nconst plan = $('Plan live checks').all().map((item) => item.json);\nconst runs = $('Run live checks').all().map((item) => item.json); // one result per planned check, same order\nconst github = $('Commits, last 60 min').all().map((item) => item.json);\n\nconst ran = (run) => run.success !== undefined; // a check that could not run only has `error`\nconst firstLine = (text) => String(text ?? '').split('\\n')[0].slice(0, 160);\nconst minutesBetween = (from, to) => Math.round((new Date(to) - new Date(from)) / 60000);\n\nfunction deployInfo(startedAt) {\n  const commits = github.filter((c) => c.sha);\n  if (commits.length) {\n    return {\n      checked: true,\n      commits: commits.map((c) => ({\n        sha: c.sha.slice(0, 7),\n        message: firstLine(c.commit?.message),\n        author: c.author?.login ?? c.commit?.author?.name ?? null,\n        at: c.commit?.author?.date ?? null,\n        minutes_before_start: minutesBetween(c.commit?.author?.date, startedAt),\n        url: c.html_url ?? null,\n      })),\n    };\n  }\n  const failed = github.find((c) => c.error);\n  if (failed) {\n    // 404 for a private repository without credentials, 401 for a wrong token, and so on\n    const message = String(failed.error?.message ?? failed.error);\n    const code = message.match(/\\b[1-5]\\d\\d\\b/)?.[0];\n    return { checked: false, note: `no deploy info, GitHub answered ${code ?? message.slice(0, 80)}` };\n  }\n  if (github.every((c) => Object.keys(c).length === 0)) return { checked: true, commits: [] };\n  return { checked: false, note: 'no deploy info, the GitHub step is turned off' };\n}\n\nconst monitors = $('Get monitor').all().map((item) => item.json);\n\nreturn $('New critical incident').all().map((trigger, index) => {\n  const incident = trigger.json;\n  const checks = plan.map((p, k) => ({ ...p, run: runs[k] ?? {} })).filter((c) => c.incident_id === incident.id);\n\n  const http = checks.filter((c) => c.check === 'http-headers').map((c) => {\n    const status = c.run.result?.response?.status_code ?? c.run.result?.metrics?.['http.status_code'] ?? null;\n    const ok = ran(c.run) && c.run.success === true && status !== null && status < 400;\n    const error = !ran(c.run) ? `not checked: ${c.run.error ?? 'unknown'}` : status === null ? c.run.error ?? 'no answer' : null;\n    const snippet = status >= 400 ? String(c.run.result?.response?.body_snippet ?? '').trim().slice(0, 120) : '';\n    return { region: c.run.location ?? c.location, status, ms: c.run.duration_ms ?? null, ok, ran: ran(c.run),\n      ...(snippet ? { body: snippet } : {}), ...(error ? { error } : {}) };\n  });\n  const failing = http.filter((h) => h.ran && !h.ok).map((h) => h.region);\n  const working = http.filter((h) => h.ran && h.ok).map((h) => h.region);\n  const verdict = !failing.length && !working.length ? 'the HTTP checks could not run'\n    : !failing.length ? `answers from all ${working.length} regions right now`\n    : !working.length ? `fails from all ${failing.length} regions`\n    : `fails from ${failing.length} of ${failing.length + working.length} regions`;\n\n  const tlsRun = checks.find((c) => c.check === 'tls-grade')?.run ?? {};\n  const cert = tlsRun.result?.response?.certificate ?? {};\n  const tls = ran(tlsRun)\n    ? { grade: tlsRun.grade ?? tlsRun.result?.response?.grade ?? null, valid: cert.valid ?? null,\n        days_left: cert.days_until_expiry ?? tlsRun.result?.metrics?.['tlsgrade.days_until_expiry'] ?? null,\n        from: tlsRun.location ?? null, ...(tlsRun.error ? { error: tlsRun.error } : {}) }\n    : { error: `not checked: ${tlsRun.error ?? 'unknown'}` };\n\n  const dnsRun = checks.find((c) => c.check === 'dns-lookup')?.run ?? {};\n  const records = dnsRun.result?.response?.records ?? [];\n  const dns = ran(dnsRun)\n    ? { rcode: dnsRun.result?.response?.rcode ?? null, answers: records.map((r) => r.address ?? r.target ?? r.value).filter(Boolean),\n        from: dnsRun.location ?? null, ...(dnsRun.error ? { error: dnsRun.error } : {}) }\n    : { error: `not checked: ${dnsRun.error ?? 'unknown'}` };\n\n  return {\n    json: {\n      incident_id: incident.id,\n      monitor: incident.monitor_name,\n      target: monitors[index]?.target ?? null,\n      message: incident.message,\n      rule: incident.rule_name,\n      started_at: incident.started_at,\n      verdict,\n      fails_from: failing,\n      works_from: working,\n      http: http.map(({ ok, ran: didRun, ...row }) => row),\n      tls,\n      dns,\n      deploy: deployInfo(incident.started_at),\n      checked_at: new Date().toISOString(),\n      incident_url: `https://watchfor.io/dashboard/organization/incidents/${incident.id}`,\n    },\n    pairedItem: { item: 0 },\n  };\n});"
+      },
+      "id": "b2dd789c-0344-5151-a251-2bed382696d9",
+      "name": "Evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evidence for WatchFor incident #{{ $json.incident_id }}:\n{{ JSON.stringify($json, null, 2) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You write the first note about a production incident for the on-call engineer. The user message is a JSON evidence object collected by an n8n workflow from WatchFor and GitHub. Use only facts that are in it.\n\nRules:\n- 3 to 5 sentences of plain text. No headings, lists, emoji or Markdown.\n- Say what fails and since when (UTC), from which regions it fails and from which it still works, with the HTTP status.\n- Give the TLS and DNS results in a few words.\n- Mention commits only if the JSON lists some: short SHA, message, author and how many minutes before the start. Never call a commit the cause; say it is not confirmed.\n- If a check could not run or deploy info is missing, say so in one short clause.\n- Do not guess causes, impact, customer effects, numbers or next steps that are not in the JSON."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "556607c5-0bd1-532e-9434-67c34da7db25",
+      "name": "Summarize with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        0,
+        310
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "411492be-a1ef-5046-b472-ce1b265896be",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        10,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9af4b846-2f69-5149-981f-812d113b4f81",
+              "leftValue": "={{ $json.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c24ebf71-a553-5522-81c9-aa6bce9c582a",
+      "name": "AI summary ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        300,
+        310
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Used when the AI step is turned off, has no credential or fails: the same facts in fixed wording.\nconst join = (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);\nconst city = (region) => String(region).split(',')[0];\nconst hhmm = (iso) => (iso ? `${new Date(iso).toISOString().slice(11, 16)} UTC` : 'an unknown time');\nconst when = (m) => (m >= 0 ? `${m} min before the start` : `${-m} min after the start`);\n\nreturn $input.all().map((item, index) => {\n  // With the AI step turned off this item is the evidence itself; after an AI error, look it up.\n  const e = item.json.incident_id ? item.json : $('Evidence').itemMatching(index).json;\n  const statuses = [...new Set(e.http.map((h) => h.status).filter(Boolean))];\n  const lines = [`${e.monitor} has been failing since ${hhmm(e.started_at)}: ${e.message}.`];\n  if (e.fails_from.length && !e.works_from.length) {\n    const body = e.http.find((h) => h.body)?.body;\n    lines.push(`Live HTTP checks fail from ${join(e.fails_from.map(city))}${statuses.length ? ` (HTTP ${statuses.join(', ')}${body ? `, \"${body}\"` : ''})` : ''}.`);\n  } else if (e.fails_from.length) {\n    lines.push(`Live HTTP checks fail from ${join(e.fails_from.map(city))} and work from ${join(e.works_from.map(city))}.`);\n  } else if (e.works_from.length) {\n    lines.push(`Live HTTP checks work from ${join(e.works_from.map(city))} right now.`);\n  } else {\n    lines.push('The live HTTP checks could not run.');\n  }\n  lines.push(e.tls.error && !e.tls.grade ? `TLS: ${e.tls.error}.`\n    : `TLS grade ${e.tls.grade ?? 'unknown'}${e.tls.days_left != null ? `, certificate valid for ${e.tls.days_left} more days` : ''}.`);\n  lines.push(e.dns.error && !e.dns.answers ? `DNS: ${e.dns.error}.`\n    : e.dns.answers.length ? `DNS answers ${e.dns.answers.join(', ')}.` : `DNS returned no answer (${e.dns.rcode ?? 'no code'}).`);\n  const commits = e.deploy.commits ?? [];\n  if (!e.deploy.checked) lines.push(`Deploys: ${e.deploy.note}.`);\n  else if (!commits.length) lines.push('No commits on the default branch in the hour before.');\n  else {\n    const c = commits[0];\n    const count = ['', 'One commit', 'Two commits', 'Three commits'][commits.length] ?? `${commits.length} commits`;\n    lines.push(`${count} on the default branch in the hour before; latest ${c.sha} \"${c.message}\" by ${c.author}, ${when(c.minutes_before_start)}. Not confirmed as the cause.`);\n  }\n  return { json: { text: lines.join(' '), evidence: e }, pairedItem: { item: index } };\n});"
+      },
+      "id": "fc5551ac-b1ed-5f99-bf32-7f99bdeaf6ad",
+      "name": "Template summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        475
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Slack text (mrkdwn), the Jira issue (wiki markup) and short lines kept for the resolve branch.\nconst city = (region) => String(region).split(',')[0];\nconst hhmm = (iso) => `${new Date(iso).toISOString().slice(11, 16)} UTC`;\nconst when = (m) => (m >= 0 ? `${m} min before the start` : `${-m} min after the start`);\n\nreturn $input.all().map((item, index) => {\n  const e = item.json.evidence ?? $('Evidence').itemMatching(index).json;\n  const summary = String(item.json.text ?? '').trim();\n  const commits = e.deploy.commits ?? [];\n\n  const http = e.http.map((h) => `${city(h.region)} ${h.status ?? h.error}`).join(' · ');\n  const tls = e.tls.grade ? `TLS ${e.tls.grade}${e.tls.days_left != null ? `, ${e.tls.days_left} days left` : ''}` : `TLS ${e.tls.error}`;\n  const dns = e.dns.answers?.length ? `DNS ${e.dns.answers.join(', ')}` : `DNS ${e.dns.error ?? e.dns.rcode ?? 'no answer'}`;\n  const deploy = !e.deploy.checked ? e.deploy.note\n    : commits.length ? commits.map((c) => `${c.sha} ${c.message} (${c.author}, ${when(c.minutes_before_start)})`).join('; ')\n    : 'no commits in the hour before';\n\n  const slack = [\n    `:red_circle: *${e.monitor}*: ${e.message}`,\n    summary,\n    '',\n    `*Live checks at ${hhmm(e.checked_at)}*`,\n    `• HTTP: ${http}`,\n    `• ${tls} · ${dns}`,\n    `• Deploys: ${deploy}`,\n    `<${e.incident_url}|Incident #${e.incident_id} in WatchFor>`,\n  ].join('\\n');\n\n  const row = (check, from, result) => `|${check}|${from ?? ' '}|${result}|`;\n  const jira = [\n    'h3. Summary', summary, '',\n    `h3. Live checks at ${hhmm(e.checked_at)}`,\n    '||Check||From||Result||',\n    ...e.http.map((h) => row('HTTP', h.region, h.status ? `${h.status} in ${h.ms} ms${h.body ? `: ${h.body}` : ''}` : h.error)),\n    row('TLS grade', e.tls.from, tls.replace(/^TLS /, '')),\n    row('DNS lookup', e.dns.from, dns.replace(/^DNS /, '')),\n    '',\n    'h3. Commits on the default branch, hour before the start',\n    ...(commits.length ? commits.map((c) => `* [${c.sha}|${c.url}] ${c.message} (${c.author}, ${when(c.minutes_before_start)})`) : [deploy]),\n    '',\n    'h3. Incident',\n    `Rule: ${e.rule}`, `Started: ${hhmm(e.started_at)}`, `Target: ${e.target}`, `WatchFor: ${e.incident_url}`,\n  ].join('\\n');\n\n  return {\n    json: {\n      incident_id: e.incident_id,\n      monitor: e.monitor,\n      summary,\n      summary_by: item.json.evidence ? 'template' : 'ai',\n      slack_text: slack,\n      jira_summary: `WatchFor #${e.incident_id} ${e.monitor}: ${e.message}`,\n      jira_description: jira,\n      checks_text: `${e.verdict} (HTTP: ${http}); ${tls}; ${dns}`,\n      checked_at: e.checked_at,\n      deploy_text: commits.length ? `${commits[0].sha} ${commits[0].message} (${commits[0].author})` : '',\n      deploy_at: commits[0]?.at ?? '',\n    },\n    pairedItem: { item: index },\n  };\n});"
+      },
+      "id": "6948a59a-b46d-5758-b07d-748f92ab7eb1",
+      "name": "Compose messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        310
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "issueType": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "summary": "={{ $json.jira_summary }}",
+        "additionalFields": {
+          "description": "={{ $json.jira_description }}",
+          "labels": "={{ ['watchfor', 'watchfor-incident-' + $json.incident_id] }}"
+        }
+      },
+      "id": "0d4170e0-40b3-5fa8-b1d5-84fbc34f90c4",
+      "name": "Create Jira issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        800,
+        310
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "={{ $('Compose messages').item.json.slack_text }}{{ $json.key ? ' · Jira <' + $json.self.split('/rest/')[0] + '/browse/' + $json.key + '|' + $json.key + '>' : '' }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "id": "194991b2-ff3c-59f4-904a-e6ed8ef5ea65",
+      "name": "Post to #incidents",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1000,
+        310
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "watchfor_incidents",
+        "columns": {
+          "column": [
+            {
+              "name": "incident_id",
+              "type": "number"
+            },
+            {
+              "name": "slack_channel",
+              "type": "string"
+            },
+            {
+              "name": "slack_ts",
+              "type": "string"
+            },
+            {
+              "name": "jira_key",
+              "type": "string"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "checks_text",
+              "type": "string"
+            },
+            {
+              "name": "checked_at",
+              "type": "string"
+            },
+            {
+              "name": "deploy_text",
+              "type": "string"
+            },
+            {
+              "name": "deploy_at",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "9f168a71-f345-5356-bd31-268c7914eecf",
+      "name": "Incident log table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        0,
+        755
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "watchfor_incidents"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "incident_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Compose messages').item.json.incident_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "incident_id": "={{ $('Compose messages').item.json.incident_id }}",
+            "slack_channel": "={{ $('Post to #incidents').item.json.channel ?? '' }}",
+            "slack_ts": "={{ $('Post to #incidents').item.json.message_timestamp ?? $('Post to #incidents').item.json.message?.ts ?? '' }}",
+            "jira_key": "={{ $('Create Jira issue').item.json.key ?? '' }}",
+            "summary": "={{ $('Compose messages').item.json.summary }}",
+            "checks_text": "={{ $('Compose messages').item.json.checks_text }}",
+            "checked_at": "={{ $('Compose messages').item.json.checked_at }}",
+            "deploy_text": "={{ $('Compose messages').item.json.deploy_text }}",
+            "deploy_at": "={{ $('Compose messages').item.json.deploy_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "incident_id",
+              "displayName": "incident_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "slack_channel",
+              "displayName": "slack_channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "slack_ts",
+              "displayName": "slack_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "jira_key",
+              "displayName": "jira_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "checks_text",
+              "displayName": "checks_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "checked_at",
+              "displayName": "checked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deploy_text",
+              "displayName": "deploy_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deploy_at",
+              "displayName": "deploy_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6e424cf5-0210-5fe3-97a7-7008f1a42c6e",
+      "name": "Save thread refs",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        200,
+        755
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "minutes"
+      },
+      "id": "1ab66cda-d5fb-5717-bc89-d4a3a87e4662",
+      "name": "Wait 10 minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        755
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "incident",
+        "operation": "get",
+        "incidentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Compose messages').item.json.incident_id }}"
+        },
+        "simplify": true
+      },
+      "id": "86bb34b4-ef72-5dd7-8ade-6b3d628c946b",
+      "name": "Get incident",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        600,
+        755
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4b48dbcc-d224-5896-8d34-c5175f8d17f6",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "firing",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "80c70c99-dcd9-5fd3-ab81-27e6f5bfefc3",
+      "name": "Still unacknowledged?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        755
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: <!here> Incident #{{ $json.id }} on *{{ $json.monitor_name }}* has been open for {{ Math.round((Date.now() - new Date($json.started_at)) / 60000) }} min without an acknowledgement.\n{{ $json.message }}\n<https://watchfor.io/dashboard/organization/incidents/{{ $json.id }}|Acknowledge it in WatchFor>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false
+        }
+      },
+      "id": "48c8a45f-6106-550d-be48-57ce7e3058f0",
+      "name": "Escalate in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1000,
+        755
+      ]
+    },
+    {
+      "parameters": {
+        "event": "incident.resolved",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "severities": [
+            "critical"
+          ]
+        },
+        "simplify": true
+      },
+      "id": "ca3267b4-25f4-5987-a7f9-f4772d501377",
+      "name": "Incident resolved",
+      "type": "n8n-nodes-watchfor.watchForTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1065
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "watchfor_incidents"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "incident_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "9741f361-3f66-56c1-97df-549bf3d3f72b",
+      "name": "Find thread refs",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        200,
+        1065
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "messageType": "text",
+        "text": "=:large_green_circle: *{{ $('Incident resolved').item.json.monitor_name }}* recovered after {{ Math.round((new Date($('Incident resolved').item.json.resolved_at) - new Date($('Incident resolved').item.json.started_at)) / 60000) }} min{{ $('Incident resolved').item.json.acknowledged_at ? '' : ', nobody acknowledged it' }}. The post-mortem draft with the timeline is in WatchFor: <https://watchfor.io/dashboard/organization/incidents/{{ $('Incident resolved').item.json.id }}|incident #{{ $('Incident resolved').item.json.id }}>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false,
+          "thread_ts": {
+            "replyValues": {
+              "thread_ts": "={{ $json.slack_ts }}",
+              "reply_broadcast": false
+            }
+          }
+        }
+      },
+      "id": "2f23a5a2-729f-57ec-8f2c-0a79cd1ece31",
+      "name": "Reply in Slack thread",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        1065
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "issueComment",
+        "operation": "add",
+        "issueKey": "={{ $('Find thread refs').item.json.jira_key }}",
+        "comment": "=Resolved in WatchFor after {{ Math.round((new Date($('Incident resolved').item.json.resolved_at) - new Date($('Incident resolved').item.json.started_at)) / 60000) }} min ({{ $('Incident resolved').item.json.resolved_at }}). Post-mortem draft: https://watchfor.io/dashboard/organization/incidents/{{ $('Incident resolved').item.json.id }}",
+        "options": {}
+      },
+      "id": "0568dbc6-ed56-5b82-b7b5-5a98cdc88898",
+      "name": "Comment on Jira issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        600,
+        1065
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "incident",
+        "operation": "updatePostmortem",
+        "incidentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Incident resolved').item.json.id }}"
+        },
+        "postmortemFields": {
+          "summary": "={{ $('Find thread refs').item.json.summary || $('Incident resolved').item.json.message }}",
+          "detection": "=WatchFor rule \"{{ $('Incident resolved').item.json.rule_name }}\" opened incident #{{ $('Incident resolved').item.json.id }}: {{ $('Incident resolved').item.json.message }}.",
+          "addTimeline": {
+            "entry": [
+              {
+                "at": "={{ $('Find thread refs').item.json.deploy_at }}",
+                "text": "={{ $('Find thread refs').item.json.deploy_text ? 'Last commit on the default branch before the incident: ' + $('Find thread refs').item.json.deploy_text : '' }}"
+              },
+              {
+                "at": "={{ $('Find thread refs').item.json.checked_at }}",
+                "text": "={{ $('Find thread refs').item.json.checks_text ? 'Live checks: ' + $('Find thread refs').item.json.checks_text : '' }}"
+              },
+              {
+                "at": "={{ $('Find thread refs').item.json.checked_at }}",
+                "text": "={{ $('Find thread refs').item.json.slack_ts ? 'Posted to Slack' + ($('Find thread refs').item.json.jira_key ? ' and opened Jira ' + $('Find thread refs').item.json.jira_key : '') : '' }}"
+              },
+              {
+                "at": "={{ $('Incident resolved').item.json.acknowledged_at }}",
+                "text": "={{ $('Incident resolved').item.json.acknowledged_at ? 'Acknowledged' : '' }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "48e0af7e-5545-5fd4-8974-4bdb8b2a0fa6",
+      "name": "Draft post-mortem",
+      "type": "n8n-nodes-watchfor.watchFor",
+      "typeVersion": 1,
+      "position": [
+        800,
+        1065
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "New critical incident": {
+      "main": [
+        [
+          {
+            "node": "Get monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get monitor": {
+      "main": [
+        [
+          {
+            "node": "Plan live checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan live checks": {
+      "main": [
+        [
+          {
+            "node": "Run live checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run live checks": {
+      "main": [
+        [
+          {
+            "node": "Commits, last 60 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Commits, last 60 min": {
+      "main": [
+        [
+          {
+            "node": "Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evidence": {
+      "main": [
+        [
+          {
+            "node": "Summarize with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize with AI": {
+      "main": [
+        [
+          {
+            "node": "AI summary ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Template summary": {
+      "main": [
+        [
+          {
+            "node": "Compose messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose messages": {
+      "main": [
+        [
+          {
+            "node": "Create Jira issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Jira issue": {
+      "main": [
+        [
+          {
+            "node": "Post to #incidents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to #incidents": {
+      "main": [
+        [
+          {
+            "node": "Incident log table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident log table": {
+      "main": [
+        [
+          {
+            "node": "Save thread refs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save thread refs": {
+      "main": [
+        [
+          {
+            "node": "Wait 10 minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 10 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get incident",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get incident": {
+      "main": [
+        [
+          {
+            "node": "Still unacknowledged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incident resolved": {
+      "main": [
+        [
+          {
+            "node": "Find thread refs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find thread refs": {
+      "main": [
+        [
+          {
+            "node": "Reply in Slack thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply in Slack thread": {
+      "main": [
+        [
+          {
+            "node": "Comment on Jira issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comment on Jira issue": {
+      "main": [
+        [
+          {
+            "node": "Draft post-mortem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI summary ready?": {
+      "main": [
+        [
+          {
+            "node": "Compose messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Template summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still unacknowledged?": {
+      "main": [
+        [
+          {
+            "node": "Escalate in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
