@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `examples/incident-command-center.json`: a critical incident from the first alert to the
+  post-mortem draft. Live HTTP checks from three regions plus TLS and DNS, commits from the hour
+  before, a summary from a chat model with a template fallback, a Jira issue and a Slack message,
+  an escalation after 10 minutes without an acknowledgement, and on resolve a reply in the Slack
+  thread, a Jira comment and a WatchFor post-mortem draft. It is the new README hero image.
+
 ## [0.1.1] - 2026-12-05
 
 First release on npm. `0.1.0` was tagged but never reached npm: publishing

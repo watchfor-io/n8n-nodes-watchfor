@@ -9,11 +9,11 @@ inventory, open maintenance windows around deploys, post status page updates, pu
 into reports, and give AI agents a way to check whether something is down.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira-dark.webp">
-  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira.webp" alt="An n8n workflow: two WatchFor Trigger nodes, New critical incident and Incident resolved, feed Post to Slack, Create Jira issue and Post resolution to Slack nodes">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center.webp" alt="An n8n workflow in seven labelled stages: a WatchFor Trigger for new critical incidents; live HTTP checks from Frankfurt, London and N. Virginia plus TLS and DNS; GitHub commits from the hour before; an AI summary with a template fallback; a Jira issue and a Slack post; an escalation after 10 minutes without an acknowledgement; and, on resolve, a Slack thread reply, a Jira comment and a WatchFor post-mortem draft">
 </picture>
 
-<sub>[`examples/incident-to-slack-and-jira.json`](examples/incident-to-slack-and-jira.json): a critical incident posts to Slack and opens a Jira issue; the resolution posts a follow-up.</sub>
+<sub>[`examples/incident-command-center.json`](examples/incident-command-center.json): from the first alert to the post-mortem draft. [What each stage does](#incident-command-center).</sub>
 
 The package has two nodes and one credential:
 
@@ -64,6 +64,14 @@ the agent can run Diagnose Target and read monitors and incidents
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/ai-agent-tools-dark.webp">
   <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/ai-agent-tools.webp" alt="An n8n workflow: a Chat trigger feeds an AI Agent with a chat model and three WatchFor tools: Diagnose target, List monitors and Recent incidents">
+</picture>
+
+**A smaller start**: a critical incident posts to Slack and opens a Jira issue; the resolution
+posts a follow-up ([`examples/incident-to-slack-and-jira.json`](examples/incident-to-slack-and-jira.json)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira.webp" alt="An n8n workflow: two WatchFor Trigger nodes, New critical incident and Incident resolved, feed Post to Slack, Create Jira issue and Post resolution to Slack nodes">
 </picture>
 
 <sub>Screenshots use demo data from a mock of the WatchFor API (n8n 2.50.7).</sub>
@@ -241,11 +249,73 @@ fields; MCP hands the model the whole tool list to choose from.
 ## Example workflows
 
 Import any file from [`examples/`](examples) with **Workflows → Import from File**, then select
-your credentials in each node. The files contain no credentials or IDs. Every example was run in
-n8n 2.50.7 against the WatchFor API before release, with notifications swapped for no-op nodes.
+your credentials in each node. The files contain no credentials or IDs.
+
+### Incident command center
+
+[`incident-command-center.json`](examples/incident-command-center.json) takes a critical incident
+from the first alert to the post-mortem draft: 24 nodes in seven stages, each marked with a sticky
+note on the canvas.
+
+1. **Trigger**: WatchFor Trigger, new critical incident, polled every minute.
+2. **Is it everywhere?** Live HTTP checks of the monitor's target from Frankfurt, London and
+   N. Virginia, plus a TLS grade and a DNS lookup, collected into one evidence object: where it
+   fails, where it still answers, status codes, the response body of a failing check, TLS and DNS.
+3. **Did we just deploy?** Commits on the default branch of your repository in the hour before the
+   incident, from the GitHub API. When GitHub refuses (a private repository without a credential,
+   a wrong token), the run goes on and the evidence says "no deploy info".
+4. **Summary**: a Basic LLM Chain writes three to five sentences from the evidence alone; the
+   prompt rules out guessing causes, impact or next steps. When the model step is turned off, has
+   no credential or fails, a Code node writes the same facts in fixed wording.
+5. **Tell people**: a Jira issue with the evidence as a table, then a Slack message with the
+   summary, the live check results and links to the incident and the Jira issue.
+6. **Escalate if nobody reacts**: 10 minutes later the workflow reads the incident again. Still
+   not acknowledged: a message to a second Slack channel.
+7. **Close the loop**: when the incident resolves, a reply in the original Slack thread, a comment
+   on the Jira issue, and a post-mortem draft in WatchFor with the summary and timeline entries
+   for the last commit, the live checks, the alerts and the acknowledgement.
+
+The resolve branch finds the Slack thread and the Jira issue through an n8n data table,
+`watchfor_incidents`, which the workflow creates on its first run.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center-evidence-dark.webp">
+  <img width="440" src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center-evidence.webp" alt="The Evidence node output for incident 4815 on the Payments API: verdict fails from all 3 regions, HTTP 503 no healthy upstream from Frankfurt, London and N. Virginia, TLS grade A with 54 days left, two DNS answers and the commit a41c9e2 from 14 minutes before the start">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center-slack-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/incident-command-center-slack.webp" alt="The Slack message the workflow posts to #incidents: the summary, the live check results per region, TLS, DNS, the recent commits and links to the WatchFor incident and the Jira issue, with the recovery reply in its thread" width="640">
+</picture>
+
+**After import:** select credentials for WatchFor, Slack, Jira and OpenAI (or swap in any other
+chat model node), pick the Slack channels (for example `#incidents` and `#incidents-escalation`)
+and the Jira project and issue type, and put your repository in the URL of **Commits, last 60
+min**; for a private repository set its **Authentication** to your GitHub credential.
+
+- **No LLM:** select **Summarize with AI** and **OpenAI Chat Model** and press <kbd>D</kbd> to
+  turn them off. The template summary takes over.
+- **Linear or PagerDuty:** swap **Create Jira issue** for Linear → Create Issue, or
+  **Escalate in Slack** for PagerDuty → Create Incident.
+- **Plan and allowance:** choosing the three regions needs a paid WatchFor plan; post-mortems
+  need Starter or above. Each incident spends five live checks (three HTTP, one TLS, one DNS) of
+  the hourly allowance.
+- The checks are made for HTTP and API monitors. For other monitor types change the list in
+  **Plan live checks** (Diagnostic → Get Many shows every check).
+
+Tested in n8n 2.50.7 with the workflow published and both triggers polling a mock of the WatchFor
+API that checks every request against the OpenAPI document; Slack, Jira, GitHub and OpenAI
+requests went to a local stand-in, never to the real services. Covered: one execution per
+incident and none on later polls, two incidents in the same poll, the escalation sent only for the
+unacknowledged one, the Wait resuming from the database, a missing GitHub credential, the model
+turned off and the model failing (template summary), and the resolve branch replying in the right
+thread.
+
+### All examples
 
 | File | What it does |
 | --- | --- |
+| [`incident-command-center.json`](examples/incident-command-center.json) | New critical incident → live checks from three regions, recent commits, a summary, Jira and Slack → escalation after 10 minutes → on resolve: Slack thread reply, Jira comment, post-mortem draft ([details](#incident-command-center)) |
 | [`incident-to-slack-and-jira.json`](examples/incident-to-slack-and-jira.json) | New critical incident → Slack message and a Jira issue; resolution → Slack follow-up |
 | [`weekly-sla-report-email.json`](examples/weekly-sla-report-email.json) | Every Monday: 7-day report → HTML table of uptime, incidents and MTTR → email |
 | [`bulk-create-monitors-from-sheet.json`](examples/bulk-create-monitors-from-sheet.json) | Rows from Google Sheets (name, type, target, interval, locations, tags) → one monitor per row |
@@ -256,6 +326,9 @@ n8n 2.50.7 against the WatchFor API before release, with notifications swapped f
 | [`weekly-domain-health-audit.json`](examples/weekly-domain-health-audit.json) | Every Monday: SSL, DNS health, blacklist and email-health checks per domain, one at a time → email listing only the problems |
 | [`dns-propagation-check.json`](examples/dns-propagation-check.json) | After a DNS change: ask resolvers in every probe location, re-check every 2 minutes until they agree or 10 attempts pass → Slack |
 | [`webhook-alert-receiver.json`](examples/webhook-alert-receiver.json) | WatchFor Webhook channel → signature check → firing and resolved alerts to Slack |
+
+Apart from the incident command center (tested as described above), every example was run in
+n8n 2.50.7 against the WatchFor API before release, with notifications swapped for no-op nodes.
 
 ## Limits and errors
 
