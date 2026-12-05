@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-05
+
+First release on npm. `0.1.0` was tagged but never reached npm: publishing
+with provenance needs `access: public` for a new package, now set in
+`publishConfig`. No code changes since `0.1.0`.
+
 ## [0.1.0] - 2026-12-05
 
 First release.
