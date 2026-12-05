@@ -8,6 +8,13 @@ infrastructure monitoring. Use it to react to incidents, keep monitors in sync w
 inventory, open maintenance windows around deploys, post status page updates, pull SLA numbers
 into reports, and give AI agents a way to check whether something is down.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/workflow-incident-to-slack-and-jira.webp" alt="An n8n workflow: two WatchFor Trigger nodes, New critical incident and Incident resolved, feed Post to Slack, Create Jira issue and Post resolution to Slack nodes">
+</picture>
+
+<sub>[`examples/incident-to-slack-and-jira.json`](examples/incident-to-slack-and-jira.json): a critical incident posts to Slack and opens a Jira issue; the resolution posts a follow-up.</sub>
+
 The package has two nodes and one credential:
 
 - **WatchFor**: 19 resources and 83 operations over the WatchFor REST API. Works as an AI Agent tool.
@@ -17,19 +24,58 @@ The package has two nodes and one credential:
 
 No runtime dependencies. Every request goes through n8n's own HTTP client with your credential.
 
-[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) ·
-[Trigger](#trigger) · [Instant alerts with a webhook](#instant-alerts-with-a-webhook) ·
-[AI agents](#ai-agents) · [Examples](#example-workflows) · [Limits](#limits-and-errors) ·
-[Compatibility](#compatibility) · [Development](#development)
+[Screenshots](#screenshots) · [Installation](#installation) · [Credentials](#credentials) ·
+[Operations](#operations) · [Trigger](#trigger) ·
+[Instant alerts with a webhook](#instant-alerts-with-a-webhook) · [AI agents](#ai-agents) ·
+[Examples](#example-workflows) · [Limits](#limits-and-errors) · [Compatibility](#compatibility) ·
+[Development](#development)
+
+## Screenshots
+
+**Create monitor** loads the selected type's settings from WatchFor, so you add only the
+fields you need (here: method, timeout and a keyword for an HTTP check).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/create-monitor-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/create-monitor.webp" alt="The Create monitor operation: name Checkout service, type HTTP / HTTPS, target https://shop.acme.example/checkout/health, locations Frankfurt, London and N. Virginia, config fields Method GET, Timeout Seconds 10 and Keyword Value, and Additional Fields with a 60-second interval and the tags shop, prod">
+</picture>
+
+**WatchFor Trigger** with **Fetch Test Event**: the most recent matching incident, without
+changing the trigger's state, so you can map fields before you activate the workflow.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/trigger-fetch-test-event-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/trigger-fetch-test-event.webp" alt="The WatchFor Trigger set to Incident Opened, polling every minute, filtered to the prod tag and critical severity; Fetch Test Event returned incident 4815, HTTP 503 from 3 of 3 locations on the Payments API monitor">
+</picture>
+
+**Diagnostic → Run** sends a live check from a WatchFor probe location. With **Simplify** on you
+get the verdict, the grade, where it ran from, what is left of the hourly allowance and the
+check's own result.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/live-check-tls-grade-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/live-check-tls-grade.webp" alt="Diagnostic Run with the SSL/TLS Grade check on shop.acme.example from Frankfurt, Germany; the JSON output shows success true, grade A, remaining_this_hour 8 and the TLS details">
+</picture>
+
+**As an AI Agent tool**: the WatchFor node attached three times with different operations, so
+the agent can run Diagnose Target and read monitors and incidents
+([`examples/is-it-down-agent.json`](examples/is-it-down-agent.json)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/ai-agent-tools-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/ai-agent-tools.webp" alt="An n8n workflow: a Chat trigger feeds an AI Agent with a chat model and three WatchFor tools: Diagnose target, List monitors and Recent incidents">
+</picture>
+
+<sub>Screenshots use demo data from a mock of the WatchFor API (n8n 2.50.7).</sub>
 
 ## Installation
 
 **Self-hosted n8n.** Go to **Settings → Community Nodes → Install**, enter
-`n8n-nodes-watchfor`, confirm, and the WatchFor nodes appear in the node panel. Only instance
-owners can install community nodes; see n8n's guide:
+`n8n-nodes-watchfor`, confirm, and the WatchFor nodes appear in the node panel. Only the instance
+owner or an admin can install community nodes; see n8n's guide:
 [Install community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
 
-**Manual install** (queue mode, or when GUI installs are turned off):
+**Manual install** (n8n in queue mode, or when installs from the GUI are turned off):
 
 ```bash
 # as the user that runs n8n, e.g. inside the n8n container
@@ -39,8 +85,8 @@ npm install n8n-nodes-watchfor
 ```
 
 **n8n Cloud.** Cloud offers verified community nodes only. This node follows n8n's
-verification rules and is going through review; until it is verified, Cloud users can reach
-WatchFor through n8n's built-in [MCP Client](#ai-agents).
+verification rules, but it is not verified yet; until it is, Cloud users can reach WatchFor
+through n8n's built-in [MCP Client](#ai-agents).
 
 ## Credentials
 
@@ -52,6 +98,11 @@ WatchFor through n8n's built-in [MCP Client](#ai-agents).
 3. Leave **Base URL** at `https://watchfor.io/api/v1` unless you were given another address. It
    must be https and end with `/api/v1`; the node refuses plain http so the key is never sent
    unencrypted (loopback addresses are allowed for local tests).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/credential-dark.webp">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/credential.webp" alt="The WatchFor API credential in n8n: an API Key field (masked) and Base URL https://watchfor.io/api/v1" width="640">
+</picture>
 
 The credential test calls `GET /me`. Scopes, expiry and rotation:
 [watchfor.io/docs/api/authentication](https://watchfor.io/docs/api/authentication).

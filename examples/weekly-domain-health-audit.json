@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Weekly domain health audit\nEvery Monday, four live checks run per domain: SSL certificate, DNS health, blacklists and email health (SPF, DKIM, DMARC). Results go to a sheet; the email lists only the domains with problems.\n\nAllowance: 4 checks per domain, each check with its own hourly allowance and an hourly cap on distinct targets (Diagnostic → Get Many shows both). On Pro, keep a run under about 20 domains or split the list over several hours.",
+        "content": "## Weekly domain health audit\nEvery Monday, four live checks run per domain: SSL certificate, DNS health, blacklists and email health (SPF, DKIM, DMARC). One email at the end lists only the domains with problems.\n\nAllowance: 4 checks per domain, each check with its own hourly allowance and an hourly cap on distinct targets (Diagnostic → Get Many shows both). On Pro, keep a run under about 20 domains or split the list over several hours.",
         "width": 480,
         "height": 300
       },
