@@ -106,12 +106,6 @@ exports[`node and credential descriptions > WatchFor Trigger node 1`] = `
       "type": "options",
     },
     {
-      "default": "",
-      "displayName": "This trigger checks the WatchFor API on the schedule above and never emits the same event twice. For delivery within seconds, add a Webhook alert channel in WatchFor that points to an n8n Webhook node; the node docs show how.",
-      "name": "pollingNotice",
-      "type": "notice",
-    },
-    {
       "default": 14,
       "description": "Fire when fewer days than this are left. Each certificate or domain fires once per expiry date; a renewal resets it. Covers the ten soonest expiries in the organization.",
       "displayName": "Days Before Expiry",
@@ -281,6 +275,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "required": true,
     },
   ],
+  "defaultVersion": 2,
   "defaults": {
     "name": "WatchFor",
   },
@@ -701,23 +696,6 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "displayName": "Metrics and operators are loaded for the selected monitor's type, with the exact strings the alerting engine expects. Monitor → Get Types lists them with example values.",
-      "displayOptions": {
-        "show": {
-          "operation": [
-            "create",
-            "update",
-          ],
-          "resource": [
-            "alertRule",
-          ],
-        },
-      },
-      "name": "alertRuleNotice",
-      "type": "notice",
-    },
-    {
-      "default": "",
       "displayName": "Name",
       "displayOptions": {
         "show": {
@@ -736,7 +714,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "What the rule evaluates. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+      "description": "What the rule evaluates. Metrics are loaded for the selected monitor's type, with the exact strings the alerting engine expects; Monitor → Get Types lists them with example values. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
       "displayName": "Metric Name or ID",
       "displayOptions": {
         "show": {
@@ -760,7 +738,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "description": "Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>",
+      "description": "How the metric is compared with the value. Operators are loaded for the selected monitor's type. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
       "displayName": "Operator Name or ID",
       "displayOptions": {
         "show": {
@@ -1042,6 +1020,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
+          "description": "The exact metric string the alerting engine expects for the monitor's type. Monitor → Get Types lists them with example values.",
           "displayName": "Metric",
           "name": "metric",
           "placeholder": "e.g. response_time_ms",
@@ -1055,6 +1034,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "default": "",
+          "description": "An operator of the monitor's type, as listed by Monitor → Get Types",
           "displayName": "Operator",
           "name": "operator",
           "placeholder": "e.g. >",
@@ -1373,6 +1353,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Update Message",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "update",
           ],
@@ -1393,6 +1376,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Update Fields",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "update",
           ],
@@ -1473,6 +1459,115 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
           "displayName": "Title",
           "name": "title",
           "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Update Fields",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "update",
+          ],
+          "resource": [
+            "announcement",
+          ],
+        },
+      },
+      "name": "updateFields",
+      "options": [
+        {
+          "default": [],
+          "description": "Components shown as affected. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Affected Component Names or IDs",
+          "name": "affectedComponentIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsDependsOn": [
+              "statusPageId.value",
+            ],
+            "loadOptionsMethod": "getStatusPageComponents",
+          },
+        },
+        {
+          "default": "",
+          "description": "Comma-separated monitor IDs shown as affected",
+          "displayName": "Affected Monitor IDs",
+          "name": "affectedMonitorIds",
+          "type": "string",
+        },
+        {
+          "default": "minor",
+          "displayName": "Severity",
+          "name": "severity",
+          "options": [
+            {
+              "name": "Critical",
+              "value": "critical",
+            },
+            {
+              "name": "Major",
+              "value": "major",
+            },
+            {
+              "name": "Minor",
+              "value": "minor",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "investigating",
+          "description": "The new status. Set it together with Update Message to post an update; Resolved closes the announcement.",
+          "displayName": "Status",
+          "name": "status",
+          "options": [
+            {
+              "name": "Identified",
+              "value": "identified",
+            },
+            {
+              "name": "Investigating",
+              "value": "investigating",
+            },
+            {
+              "name": "Monitoring",
+              "value": "monitoring",
+            },
+            {
+              "description": "Closes the announcement",
+              "name": "Resolved",
+              "value": "resolved",
+            },
+          ],
+          "type": "options",
+        },
+        {
+          "default": "",
+          "displayName": "Title",
+          "name": "title",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Posts a new update to the announcement timeline. A message and a Status go together; leave both out to only edit the other fields.",
+          "displayName": "Update Message",
+          "name": "body",
+          "placeholder": "e.g. A fix is rolling out.",
+          "type": "string",
+          "typeOptions": {
+            "rows": 4,
+          },
         },
       ],
       "placeholder": "Add Field",
@@ -2052,7 +2147,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "options": [
         {
           "action": "Diagnose a target",
-          "description": "Investigate a website or host in one call: DNS, propagation, TLS grade, HTTP headers and ping from up to three regions, with one verdict",
+          "description": "Investigate a website or host in one call: DNS, propagation, TLS grade, HTTP headers and ping from up to three regions, with one verdict. Needs a plan that can pick locations; each check spends its own hourly allowance, and a check the plan blocks comes back as skipped.",
           "name": "Diagnose Target",
           "value": "diagnoseTarget",
         },
@@ -2064,29 +2159,12 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "action": "Run a diagnostic",
-          "description": "Run one live check (DNS lookup, ping, traceroute, SSL, port, HTTP headers, blacklist and more) against any public target from a WatchFor probe location",
+          "description": "Run one live check (DNS lookup, ping, traceroute, SSL, port, HTTP headers, blacklist and more) against any public target from a WatchFor probe location. Sends real traffic from WatchFor probe IPs and spends the hourly allowance of that check (Get Many shows what is left). A check that runs and finds a problem returns success: false.",
           "name": "Run",
           "value": "run",
         },
       ],
       "type": "options",
-    },
-    {
-      "default": "",
-      "displayName": "Live checks send real traffic from WatchFor probe IPs and spend your plan's hourly allowance per check (Get Many shows what is left). A check that runs and finds a problem returns success: false; only checks that could not run stop the node.",
-      "displayOptions": {
-        "show": {
-          "operation": [
-            "run",
-            "diagnoseTarget",
-          ],
-          "resource": [
-            "diagnostic",
-          ],
-        },
-      },
-      "name": "diagnosticNotice",
-      "type": "notice",
     },
     {
       "default": "dns-lookup",
@@ -2135,6 +2213,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Location Name or ID",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "run",
           ],
@@ -2158,6 +2239,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Check Options",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "run",
           ],
@@ -2188,11 +2272,59 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
     },
     {
+      "default": {
+        "mappingMode": "defineBelow",
+        "value": null,
+      },
+      "description": "Options of the selected check, such as the DNS record type or the port. Loaded from WatchFor for the selected check.",
+      "displayName": "Check Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "checkOptions",
+      "noDataExpression": true,
+      "type": "resourceMapper",
+      "typeOptions": {
+        "loadOptionsDependsOn": [
+          "diagnostic",
+        ],
+        "resourceMapper": {
+          "addAllFields": false,
+          "fieldWords": {
+            "plural": "options",
+            "singular": "option",
+          },
+          "hideNoDataError": true,
+          "mode": "add",
+          "resourceMapperMethod": "getDiagnosticOptionFields",
+          "supportAutoMap": false,
+          "valuesLabel": "Check Options",
+        },
+      },
+    },
+    {
       "default": "{}",
       "description": "Check options as JSON, merged over the options above. Use this when the check comes from an expression, e.g. {"recordType": "MX"}.",
       "displayName": "Options (JSON)",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "run",
           ],
@@ -2210,6 +2342,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Max Locations",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "diagnoseTarget",
           ],
@@ -2231,6 +2366,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Location Names or IDs",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "diagnoseTarget",
           ],
@@ -2246,10 +2384,68 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
     },
     {
-      "default": "",
-      "displayName": "Diagnose Target needs a plan that can pick locations. Each underlying check spends its own allowance; a check your plan blocks comes back as "skipped" instead of failing the call.",
+      "default": {},
+      "displayName": "Options",
       "displayOptions": {
         "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "run",
+          ],
+          "resource": [
+            "diagnostic",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "{}",
+          "description": "Check options as JSON, merged over Check Options above. Use this when the check comes from an expression, e.g. {"recordType": "MX"}.",
+          "displayName": "Check Options (JSON)",
+          "name": "optionsJson",
+          "type": "json",
+        },
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Where to run the check from. Automatic picks a location for you. Pinning a location depends on your plan. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Location Name or ID",
+          "name": "locationId",
+          "type": "options",
+          "typeOptions": {
+            "loadOptionsMethod": "getLocationsWithAuto",
+          },
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
           "operation": [
             "diagnoseTarget",
           ],
@@ -2258,8 +2454,40 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
           ],
         },
       },
-      "name": "diagnoseTargetNotice",
-      "type": "notice",
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": [],
+          "description": "Pick the locations yourself instead of letting WatchFor spread them over regions. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Location Names or IDs",
+          "name": "locationIds",
+          "type": "multiOptions",
+          "typeOptions": {
+            "loadOptionsMethod": "getLocations",
+          },
+        },
+        {
+          "default": 3,
+          "description": "Run ping from up to this many regions",
+          "displayName": "Max Locations",
+          "name": "maxLocations",
+          "type": "number",
+          "typeOptions": {
+            "maxValue": 3,
+            "minValue": 1,
+          },
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
     },
     {
       "default": true,
@@ -2286,6 +2514,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "run",
             "diagnoseTarget",
@@ -2422,7 +2653,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": "",
-      "displayName": "The output contains the agent token in plain text, shown only this once. Store it in a secret manager and avoid logging it. Install: curl -fsSL https://watchfor.io/agent/install.sh | WATCHFOR_TOKEN=<token> sh -s -- --yes --plain",
+      "displayName": "The output contains the agent token in plain text, shown only this once. Store it in a secret manager.",
       "displayOptions": {
         "show": {
           "operation": [
@@ -2460,6 +2691,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Description",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "create",
           ],
@@ -2595,6 +2829,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Range",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getMetrics",
           ],
@@ -2634,6 +2871,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "create",
             "rotateToken",
@@ -2646,6 +2886,137 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "name": "idempotencyKey",
       "placeholder": "e.g. deploy-2026-12-04-api",
       "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Additional Fields",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "additionalFields",
+      "options": [
+        {
+          "default": "",
+          "description": "Free text about the host, e.g. its role",
+          "displayName": "Description",
+          "name": "description",
+          "placeholder": "e.g. Edge proxy, Frankfurt",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Field",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "rotateToken",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "getMetrics",
+          ],
+          "resource": [
+            "host",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "24h",
+          "description": "The time range of the series. Without this option WatchFor returns the last 24 hours.",
+          "displayName": "Range",
+          "name": "range",
+          "options": [
+            {
+              "name": "Last 1 Hour",
+              "value": "1h",
+            },
+            {
+              "name": "Last 24 Hours",
+              "value": "24h",
+            },
+            {
+              "name": "Last 30 Days",
+              "value": "30d",
+            },
+            {
+              "name": "Last 6 Hours",
+              "value": "6h",
+            },
+            {
+              "name": "Last 7 Days",
+              "value": "7d",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
     },
     {
       "default": "getAll",
@@ -2938,6 +3309,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Reason",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "exclude",
           ],
@@ -2955,6 +3329,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Period",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getStats",
           ],
@@ -2985,21 +3362,134 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "type": "options",
     },
     {
-      "default": "",
-      "displayName": "Post-mortems are a plan feature. Publishing to a status page and deleting stay in the WatchFor dashboard.",
+      "default": {},
+      "displayName": "Options",
       "displayOptions": {
         "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
           "operation": [
-            "getPostmortem",
-            "updatePostmortem",
+            "acknowledge",
+            "include",
+            "markMaintenance",
+            "resolve",
           ],
           "resource": [
             "incident",
           ],
         },
       },
-      "name": "postmortemNotice",
-      "type": "notice",
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "exclude",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Why this incident is a false positive. Kept on the record.",
+          "displayName": "Reason",
+          "name": "reason",
+          "placeholder": "e.g. Probe-side DNS outage, the site was up",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "getStats",
+          ],
+          "resource": [
+            "incident",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "7d",
+          "description": "The period the stats cover. Without this option WatchFor uses the last 7 days.",
+          "displayName": "Period",
+          "name": "period",
+          "options": [
+            {
+              "name": "Last 24 Hours",
+              "value": "24h",
+            },
+            {
+              "name": "Last 30 Days",
+              "value": "30d",
+            },
+            {
+              "name": "Last 7 Days",
+              "value": "7d",
+            },
+            {
+              "name": "Last 90 Days",
+              "value": "90d",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
     },
     {
       "default": {},
@@ -3241,6 +3731,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "acknowledge",
             "resolve",
@@ -3739,6 +4232,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "complete",
           ],
@@ -3750,6 +4246,40 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "name": "idempotencyKey",
       "placeholder": "e.g. deploy-2026-12-04-api",
       "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "complete",
+          ],
+          "resource": [
+            "maintenanceWindow",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
     },
     {
       "default": "getAll",
@@ -3832,7 +4362,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
         {
           "action": "Run a check of a monitor now",
-          "description": "Dispatch one immediate check. The result appears in Get Checks within the probe timeout.",
+          "description": "Dispatch one immediate check. Spends the plan's hourly Run Check Now budget for this monitor; when it is used up, the node stops with the time the next check is allowed. The result appears in Get Checks within the probe timeout.",
           "name": "Run Check Now",
           "value": "checkNow",
         },
@@ -3972,6 +4502,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Target",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "create",
           ],
@@ -3982,6 +4515,37 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
       "name": "target",
       "placeholder": "e.g. https://example.com",
+      "type": "string",
+    },
+    {
+      "default": "",
+      "description": "What to monitor. The format depends on the type: a URL for HTTP, host:port for TCP, a domain for DNS or Domain (RDAP); Monitor → Get Types lists every format. Heartbeat monitors have no target: they get a ping URL instead. When Type comes from an expression, map Target too; an empty value is fine for Heartbeat rows.",
+      "displayName": "Target",
+      "displayOptions": {
+        "hide": {
+          "type": [
+            "heartbeat",
+          ],
+        },
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "create",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "target",
+      "placeholder": "e.g. https://example.com",
+      "required": true,
       "type": "string",
     },
     {
@@ -4569,6 +5133,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Include Location Breakdown",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getChecks",
           ],
@@ -4581,10 +5148,46 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "type": "boolean",
     },
     {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "getChecks",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": false,
+          "description": "Whether to output one extra item per location with its check count, success rate and response times",
+          "displayName": "Include Location Breakdown",
+          "name": "includeLocations",
+          "type": "boolean",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
       "default": "30d",
       "displayName": "Period",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getUptime",
           ],
@@ -4624,6 +5227,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Include Response Time Series",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getUptime",
           ],
@@ -4636,11 +5242,76 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "type": "boolean",
     },
     {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "getUptime",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": false,
+          "description": "Whether to add bucketed response times on a time axis (periods up to 7 days)",
+          "displayName": "Include Response Time Series",
+          "name": "series",
+          "type": "boolean",
+        },
+        {
+          "default": "24h",
+          "description": "The period the figures cover. Without this option WatchFor uses the last 24 hours.",
+          "displayName": "Period",
+          "name": "period",
+          "options": [
+            {
+              "name": "Last 1 Hour",
+              "value": "1h",
+            },
+            {
+              "name": "Last 24 Hours",
+              "value": "24h",
+            },
+            {
+              "name": "Last 30 Days",
+              "value": "30d",
+            },
+            {
+              "name": "Last 7 Days",
+              "value": "7d",
+            },
+            {
+              "name": "Last 90 Days",
+              "value": "90d",
+            },
+          ],
+          "type": "options",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
       "default": "",
       "description": "Return one type only, or all types. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
       "displayName": "Type Name or ID",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getTypes",
           ],
@@ -4656,20 +5327,40 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
     },
     {
-      "default": "",
-      "displayName": "Run Check Now spends your plan's hourly check-now budget for this monitor. When it is used up the node stops with the time the next check is allowed.",
+      "default": {},
+      "displayName": "Filters",
       "displayOptions": {
         "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
           "operation": [
-            "checkNow",
+            "getTypes",
           ],
           "resource": [
             "monitor",
           ],
         },
       },
-      "name": "checkNowNotice",
-      "type": "notice",
+      "name": "typeFilters",
+      "options": [
+        {
+          "default": "",
+          "description": "Return this type only. Without this filter every type is returned. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.",
+          "displayName": "Type Name or ID",
+          "name": "type",
+          "type": "options",
+          "typeOptions": {
+            "loadOptionsMethod": "getMonitorTypes",
+          },
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
     },
     {
       "default": 15,
@@ -4677,6 +5368,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Window (Minutes)",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "setExpectedChange",
           ],
@@ -4698,6 +5392,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Note",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "setExpectedChange",
           ],
@@ -4716,6 +5413,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Idempotency Key",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "checkNow",
             "pause",
@@ -4731,6 +5431,96 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "name": "idempotencyKey",
       "placeholder": "e.g. deploy-2026-12-04-api",
       "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "bulkAction",
+            "checkNow",
+            "pause",
+            "resume",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
+    },
+    {
+      "default": {},
+      "displayName": "Options",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "setExpectedChange",
+          ],
+          "resource": [
+            "monitor",
+          ],
+        },
+      },
+      "name": "options",
+      "options": [
+        {
+          "default": "",
+          "description": "Makes a retry safe: the same key within 24 hours replays the first response instead of acting twice. Use a key that is unique per item, e.g. an expression that adds the item's name to a prefix; one fixed key for several items replays the first item's result or is refused (409) when the bodies differ.",
+          "displayName": "Idempotency Key",
+          "name": "idempotencyKey",
+          "placeholder": "e.g. deploy-2026-12-04-api",
+          "type": "string",
+        },
+        {
+          "default": "",
+          "description": "Shown in the drift timeline next to the expected change",
+          "displayName": "Note",
+          "name": "note",
+          "placeholder": "e.g. v2.4 rollout",
+          "type": "string",
+        },
+        {
+          "default": 15,
+          "description": "Minutes the release-marker window stays open, 1–60. Without this option the window is 15 minutes.",
+          "displayName": "Window (Minutes)",
+          "name": "window",
+          "type": "number",
+          "typeOptions": {
+            "maxValue": 60,
+            "minValue": 1,
+          },
+        },
+      ],
+      "placeholder": "Add Option",
+      "type": "collection",
     },
     {
       "default": "getAll",
@@ -6008,6 +6798,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Search",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "getAll",
           ],
@@ -6019,6 +6812,40 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "name": "q",
       "placeholder": "e.g. cloud",
       "type": "string",
+    },
+    {
+      "default": {},
+      "displayName": "Filters",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "getAll",
+          ],
+          "resource": [
+            "thirdPartyService",
+          ],
+        },
+      },
+      "name": "filters",
+      "options": [
+        {
+          "default": "",
+          "description": "Match on name, slug or category",
+          "displayName": "Search",
+          "name": "q",
+          "placeholder": "e.g. cloud",
+          "type": "string",
+        },
+      ],
+      "placeholder": "Add Filter",
+      "type": "collection",
     },
     {
       "default": "getAll",
@@ -6079,6 +6906,9 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       "displayName": "Value",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "set",
           ],
@@ -6094,8 +6924,36 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
       },
     },
     {
+      "default": "",
+      "description": "The value checks read. It replaces the stored value.",
+      "displayName": "Value",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "set",
+          ],
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "value",
+      "required": true,
+      "type": "string",
+      "typeOptions": {
+        "password": true,
+      },
+    },
+    {
       "default": true,
-      "description": "Whether the value is write-only: it is never shown or returned again",
+      "description": "Whether the value is write-only: it is never shown or returned again. Turn it off for a plain variable the dashboard and the API show.",
       "displayName": "Secret",
       "displayOptions": {
         "show": {
@@ -6108,6 +6966,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
       },
       "name": "secret",
+      "required": true,
       "type": "boolean",
     },
   ],
@@ -6115,6 +6974,7 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
   "usableAsTool": true,
   "version": [
     1,
+    2,
   ],
 }
 `;

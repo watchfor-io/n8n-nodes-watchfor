@@ -90,18 +90,17 @@
         "operation": "run",
         "diagnostic": "ssl-check",
         "target": "={{ $('One domain at a time').item.json.domain }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "fa095813-508a-52f0-b131-2b55d57de4f6",
       "name": "SSL certificate",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         820,
         120
@@ -114,18 +113,17 @@
         "operation": "run",
         "diagnostic": "dns-health",
         "target": "={{ $('One domain at a time').item.json.domain }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "88b4b508-298c-5293-8abe-6a3f93c0295d",
       "name": "DNS health",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         1020,
         120
@@ -138,18 +136,17 @@
         "operation": "run",
         "diagnostic": "blacklist",
         "target": "={{ $('One domain at a time').item.json.domain }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "586e5b5e-6bad-5e7a-b9e5-162901f074f0",
       "name": "Blacklists",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         1220,
         120
@@ -162,18 +159,17 @@
         "operation": "run",
         "diagnostic": "email-health",
         "target": "={{ $('One domain at a time').item.json.domain }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "9378c6e5-b5ae-593f-bebf-e229755604e5",
       "name": "Email health",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         1420,
         120

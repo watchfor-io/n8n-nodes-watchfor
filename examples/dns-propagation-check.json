@@ -80,18 +80,19 @@
         "operation": "run",
         "diagnostic": "dns-propagation",
         "target": "={{ $json.domain }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "={{ JSON.stringify({ recordType: $json.recordType }) }}",
+        "options": {
+          "optionsJson": "={{ JSON.stringify({ recordType: $json.recordType }) }}"
+        },
         "simplify": true
       },
       "id": "dc4bec0b-a285-5ff1-bbd8-c711771d2703",
       "name": "DNS propagation",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         440,
         0

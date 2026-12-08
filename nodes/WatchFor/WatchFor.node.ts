@@ -57,7 +57,11 @@ export class WatchFor implements INodeType {
 		name: 'watchFor',
 		icon: { light: 'file:watchfor.svg', dark: 'file:watchfor.dark.svg' },
 		group: ['output'],
-		version: [1],
+		// Version 2 moved optional parameters into Options / Additional Fields / Filters collections
+		// and made Create monitor's Target required (hidden for Heartbeat). Saved version 1 workflows
+		// keep their layout; see QUALITY.md §5.
+		version: [1, 2],
+		defaultVersion: 2,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
 			'Uptime and infrastructure monitoring: manage monitors, incidents, alert rules, live diagnostics, maintenance windows, status pages and hosts in WatchFor',

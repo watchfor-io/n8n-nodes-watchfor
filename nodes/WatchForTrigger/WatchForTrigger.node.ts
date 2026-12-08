@@ -99,13 +99,6 @@ export class WatchForTrigger implements INodeType {
 				],
 			},
 			{
-				displayName:
-					'This trigger checks the WatchFor API on the schedule above and never emits the same event twice. For delivery within seconds, add a Webhook alert channel in WatchFor that points to an n8n Webhook node; the node docs show how.',
-				name: 'pollingNotice',
-				type: 'notice',
-				default: '',
-			},
-			{
 				displayName: 'Days Before Expiry',
 				name: 'expiryDays',
 				type: 'number',

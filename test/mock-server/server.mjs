@@ -131,6 +131,19 @@ function handle(method, path, query, body) {
 	if (path === '/plan') return ok({ object: 'plan', name: 'Mock', limits: { max_monitors: 100, api_requests_per_minute: 60, run_now_per_hour: 1 }, usage: { monitors: db.monitors.size } });
 	if (path === '/reports' && method === 'GET') return ok({ object: 'report', meta: { period: { label: 'Last 7 days' } }, summary: {}, monitors: [...db.monitors.values()].map((m) => ({ monitorId: m.id, name: m.name, type: m.type, uptimePct: 100, incidents: 0 })), totalMonitors: db.monitors.size, insights: [] });
 	if (path === '/notifications' || path === '/activity' || path === '/on-call') return list([]);
+	if (path === '/incidents/stats' && method === 'GET') {
+		const incidents = [...db.incidents.values()];
+		return ok({ object: 'incident_stats', period: query.period ?? '7d', total: incidents.length, critical: incidents.filter((i) => i.severity === 'critical').length, warning: incidents.filter((i) => i.severity === 'warning').length, mttr_seconds: null, mtbf_seconds: null, counts: [], top_unstable_monitors: [] });
+	}
+	if (path === '/third-party-services' && method === 'GET') {
+		const services = [
+			{ object: 'third_party_service', slug: 'github', name: 'GitHub', category: 'Developer' },
+			{ object: 'third_party_service', slug: 'cloudflare', name: 'Cloudflare', category: 'Infrastructure' },
+			{ object: 'third_party_service', slug: 'stripe', name: 'Stripe', category: 'Payments' },
+		];
+		const q = String(query.q ?? '').toLowerCase();
+		return list(q ? services.filter((s) => `${s.name} ${s.slug} ${s.category}`.toLowerCase().includes(q)) : services);
+	}
 	if (path === '/summary') return ok({ object: 'summary', monitors: { total: db.monitors.size }, incidents: {}, expiring: { soonest: [] } });
 
 	// ---- monitors

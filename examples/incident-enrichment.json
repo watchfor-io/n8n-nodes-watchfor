@@ -56,7 +56,7 @@
       "id": "fd7c7293-590d-5f1b-a4fe-18e9928e7fb6",
       "name": "Get monitor",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         220,
         0
@@ -81,18 +81,17 @@
         "operation": "run",
         "diagnostic": "http-headers",
         "target": "={{ $json.url }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "8c1fc371-835d-531e-b423-1689098eaf90",
       "name": "HTTP headers",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         660,
         0
@@ -105,18 +104,17 @@
         "operation": "run",
         "diagnostic": "tls-grade",
         "target": "={{ $('Host and URL').item.json.host }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "5dfbc057-a0b5-5710-aac9-7e65e87f7754",
       "name": "TLS grade",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         880,
         0
@@ -129,18 +127,17 @@
         "operation": "run",
         "diagnostic": "dns-lookup",
         "target": "={{ $('Host and URL').item.json.host }}",
-        "locationId": "",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {},
         "simplify": true
       },
       "id": "7ddebc58-8edc-533f-a920-c048fb66277c",
       "name": "DNS lookup",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         1100,
         0

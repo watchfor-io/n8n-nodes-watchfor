@@ -1,19 +1,33 @@
-import type { IDataObject, INodeProperties } from 'n8n-workflow';
+import type { IDataObject, INodeProperties, INodeTypeDescription } from 'n8n-workflow';
+import { NodeHelpers } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 import { WatchFor } from '../nodes/WatchFor/WatchFor.node';
 import { createContext } from './helpers/context';
 import { assertMatchesOpenApi } from './helpers/openapi';
-import { defaultResponder, LOCATIONS, MONITOR, OPERATION_PARAMS, OPERATION_VARIANTS, rl } from './helpers/operations';
+import {
+	defaultResponder,
+	LOCATIONS,
+	MONITOR,
+	OPERATION_PARAMS,
+	OPERATION_PARAMS_V2,
+	OPERATION_VARIANTS,
+	OPERATION_VARIANTS_V2,
+	rl,
+} from './helpers/operations';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-async function run(params: IDataObject | IDataObject[], opts: { responder?: typeof defaultResponder; items?: number; continueOnFail?: boolean } = {}) {
+async function run(
+	params: IDataObject | IDataObject[],
+	opts: { responder?: typeof defaultResponder; items?: number; continueOnFail?: boolean; version?: number } = {},
+) {
 	const ctx = createContext({
 		params,
 		responder: opts.responder ?? defaultResponder,
 		items: Array.from({ length: opts.items ?? 1 }, () => ({ json: {} })),
 		continueOnFail: opts.continueOnFail,
+		typeVersion: opts.version,
 	});
 	const node = new WatchFor();
 	const output = await node.execute.call(ctx as Any);
@@ -384,33 +398,200 @@ describe('Error handling', () => {
 	});
 });
 
-describe('Every operation', () => {
-	const node = new WatchFor();
-	const properties = node.description.properties as INodeProperties[];
-	const declared: Array<[string, string]> = [];
-	for (const prop of properties.filter((p) => p.name === 'operation')) {
-		const resource = (prop.displayOptions?.show?.resource as string[])[0];
-		for (const option of (prop.options ?? []) as Array<{ value: string }>) declared.push([resource, option.value]);
-	}
+const declaredOperations: Array<[string, string]> = [];
+for (const prop of (new WatchFor().description.properties as INodeProperties[]).filter((p) => p.name === 'operation')) {
+	const resource = (prop.displayOptions?.show?.resource as string[])[0];
+	for (const option of (prop.options ?? []) as Array<{ value: string }>) declaredOperations.push([resource, option.value]);
+}
 
+// Saved workflows keep the node version they were built with, so every operation runs in both.
+describe.each([
+	[1, OPERATION_PARAMS, OPERATION_VARIANTS],
+	[2, OPERATION_PARAMS_V2, OPERATION_VARIANTS_V2],
+] as const)('Node version %i', (version, params, variants) => {
 	it('has a test fixture for each declared operation', () => {
-		const missing = declared.filter(([resource, operation]) => !OPERATION_PARAMS[resource]?.[operation]);
+		const missing = declaredOperations.filter(([resource, operation]) => !params[resource]?.[operation]);
 		expect(missing).toEqual([]);
 	});
 
-	it.each(declared)('%s → %s sends a request that exists in the WatchFor OpenAPI spec', async (resource, operation) => {
-		const { ctx, output } = await run({ resource, operation, ...OPERATION_PARAMS[resource][operation] });
+	it.each(declaredOperations)('%s → %s sends a request that exists in the WatchFor OpenAPI spec', async (resource, operation) => {
+		const { ctx, output } = await run({ resource, operation, ...params[resource][operation] }, { version });
+		expect(ctx.requests.length).toBeGreaterThan(0);
+		for (const request of ctx.requests) assertMatchesOpenApi(request);
+		expect(output.length).toBeGreaterThan(0);
+	});
+
+	it.each(variants)('%s → %s (full parameter set) matches the spec, types and enums included', async (resource, operation, variant) => {
+		const { ctx, output } = await run({ resource, operation, ...variant }, { version });
 		expect(ctx.requests.length).toBeGreaterThan(0);
 		for (const request of ctx.requests) assertMatchesOpenApi(request);
 		expect(output.length).toBeGreaterThan(0);
 	});
 });
 
-describe('Every operation with all optional fields', () => {
-	it.each(OPERATION_VARIANTS)('%s → %s (full parameter set) matches the spec, types and enums included', async (resource, operation, params) => {
-		const { ctx, output } = await run({ resource, operation, ...params });
-		expect(ctx.requests.length).toBeGreaterThan(0);
-		for (const request of ctx.requests) assertMatchesOpenApi(request);
-		expect(output.length).toBeGreaterThan(0);
+// --------------------------------------------------------------------------------------------
+// Node version 2 (n8n verified-node review): optional parameters live in collections.
+// --------------------------------------------------------------------------------------------
+
+const description = new WatchFor().description as INodeTypeDescription;
+const nodeProperties = description.properties as INodeProperties[];
+
+/** Top-level parameters the editor shows for these values in the given node version. */
+function shownParameters(version: number, values: IDataObject): INodeProperties[] {
+	const node = { id: 'n', name: 'WatchFor', type: 'n8n-nodes-watchfor.watchFor', typeVersion: version, position: [0, 0] as [number, number], parameters: values };
+	return nodeProperties.filter(
+		(p) => p.name !== 'resource' && p.name !== 'operation' && NodeHelpers.displayParameter(values as never, p, node, description),
+	);
+}
+
+describe('Node version 2 description', () => {
+	it('is the default version for new nodes; version 1 stays available for saved workflows', () => {
+		expect(description.version).toEqual([1, 2]);
+		expect(description.defaultVersion).toBe(2);
+	});
+
+	// n8n's rule: optional parameters go into an Options, Additional Fields or Filters collection.
+	// What may stay at the top level without being required, and why:
+	// - Return All, Limit, Simplify: n8n's standard list and output parameters
+	// - Monitor → Create "Locations": most types need it, but some place themselves and Clone From
+	//   makes it optional, so the API decides and names the field when it is missing
+	// - a choice (options) with a non-empty default, which always has a value
+	// - resource mappers (Config Fields, Check Options) and notices
+	const allowed = new Set(['returnAll', 'limit', 'simplify', 'locations']);
+	it.each(declaredOperations)('%s → %s keeps optional parameters in collections', (resource, operation) => {
+		for (const type of resource === 'monitor' && operation === 'create' ? ['http', 'heartbeat'] : [undefined]) {
+			const loose = shownParameters(2, { resource, operation, ...(type ? { type } : {}) }).filter(
+				(p) =>
+					!p.required &&
+					!['collection', 'fixedCollection', 'resourceMapper', 'notice'].includes(p.type) &&
+					!allowed.has(p.name) &&
+					!(p.type === 'options' && p.default !== ''),
+			);
+			expect(loose.map((p) => p.name)).toEqual([]);
+		}
+	});
+
+	it('keeps notices to short warnings', () => {
+		for (const notice of nodeProperties.filter((p) => p.type === 'notice')) {
+			expect(notice.displayName.length, notice.displayName).toBeLessThanOrEqual(120);
+		}
+	});
+
+	it('requires Target on Create monitor and hides it for Heartbeat', () => {
+		const http = shownParameters(2, { resource: 'monitor', operation: 'create', type: 'http' }).find((p) => p.name === 'target');
+		expect(http?.required).toBe(true);
+		expect(shownParameters(2, { resource: 'monitor', operation: 'create', type: 'heartbeat' }).find((p) => p.name === 'target')).toBeUndefined();
+		// Version 1 keeps its optional Target for every type.
+		const v1 = shownParameters(1, { resource: 'monitor', operation: 'create', type: 'heartbeat' }).find((p) => p.name === 'target');
+		expect(v1?.required).toBeFalsy();
+	});
+
+	it('shows the version 1 layout to version 1 nodes', () => {
+		const names = (values: IDataObject) => shownParameters(1, values).map((p) => p.name);
+		expect(names({ resource: 'incident', operation: 'acknowledge' })).toEqual(['incidentId', 'idempotencyKey']);
+		expect(names({ resource: 'diagnostic', operation: 'run' })).toEqual(['diagnostic', 'target', 'locationId', 'options', 'optionsJson', 'simplify', 'idempotencyKey']);
+		expect(names({ resource: 'announcement', operation: 'update' })).toEqual(['statusPageId', 'announcementId', 'body', 'updateFields']);
+	});
+});
+
+describe('Node version 2 execution', () => {
+	const v2 = { version: 2 };
+
+	it('sends the Idempotency Key from Options and ignores a stray top-level one', async () => {
+		const { ctx } = await run({ resource: 'incident', operation: 'acknowledge', incidentId: rl('4743'), options: { idempotencyKey: 'ack-4743' }, idempotencyKey: 'old' }, v2);
+		expect(ctx.requests[0]).toMatchObject({ method: 'POST', url: '/incidents/4743/acknowledge' });
+		expect(ctx.requests[0].headers['Idempotency-Key']).toBe('ack-4743');
+		const none = await run({ resource: 'incident', operation: 'acknowledge', incidentId: rl('4743'), idempotencyKey: 'old' }, v2);
+		expect(none.ctx.requests[0].headers).not.toHaveProperty('Idempotency-Key');
+	});
+
+	it('version 1 keeps reading the top-level Idempotency Key', async () => {
+		const { ctx } = await run({ resource: 'monitor', operation: 'pause', monitorId: rl(MONITOR), idempotencyKey: 'pause-v1' }, { version: 1 });
+		expect(ctx.requests[0].headers['Idempotency-Key']).toBe('pause-v1');
+	});
+
+	it('leaves out options that were not added, so WatchFor applies its own default', async () => {
+		const stats = await run({ resource: 'incident', operation: 'getStats' }, v2);
+		expect(stats.ctx.requests[0].qs).toEqual({});
+		const uptime = await run({ resource: 'monitor', operation: 'getUptime', monitorId: rl(MONITOR) }, v2);
+		expect(uptime.ctx.requests[0].qs).toEqual({});
+		const metrics = await run({ resource: 'host', operation: 'getMetrics', hostId: rl(MONITOR), metrics: 'load.1' }, v2);
+		expect(metrics.ctx.requests[0].qs).toEqual({ metrics: 'load.1' });
+		const change = await run({ resource: 'monitor', operation: 'setExpectedChange', monitorId: rl(MONITOR) }, v2);
+		expect(change.ctx.requests[0].body).toEqual({});
+		const diagnose = await run({ resource: 'diagnostic', operation: 'diagnoseTarget', target: 'example.com' }, v2);
+		expect(diagnose.ctx.requests[0].body).toEqual({ target: 'example.com' });
+	});
+
+	it('version 1 still sends its defaults (30 days, 15 minutes, 3 locations)', async () => {
+		const stats = await run({ resource: 'incident', operation: 'getStats' }, { version: 1 });
+		expect(stats.ctx.requests[0].qs).toEqual({ period: '30d' });
+		const change = await run({ resource: 'monitor', operation: 'setExpectedChange', monitorId: rl(MONITOR) }, { version: 1 });
+		expect(change.ctx.requests[0].body).toEqual({ window: 15 });
+		const diagnose = await run({ resource: 'diagnostic', operation: 'diagnoseTarget', target: 'example.com' }, { version: 1 });
+		expect(diagnose.ctx.requests[0].body).toEqual({ target: 'example.com', max_locations: 3 });
+	});
+
+	it('reads Reason, Period, Window and Note from Options', async () => {
+		const exclude = await run({ resource: 'incident', operation: 'exclude', incidentId: rl('7'), options: { reason: ' Probe DNS ' } }, v2);
+		expect(exclude.ctx.requests[0].body).toEqual({ reason: 'Probe DNS' });
+		const change = await run({ resource: 'monitor', operation: 'setExpectedChange', monitorId: rl(MONITOR), options: { window: 30, note: 'v3' } }, v2);
+		expect(change.ctx.requests[0].body).toEqual({ window: 30, note: 'v3' });
+		const uptime = await run({ resource: 'monitor', operation: 'getUptime', monitorId: rl(MONITOR), options: { period: '90d', series: true } }, v2);
+		expect(uptime.ctx.requests[0].qs).toEqual({ period: '90d', series: 'true' });
+	});
+
+	it('runs a live check with the location and JSON options from Options', async () => {
+		const { ctx } = await run({
+			resource: 'diagnostic',
+			operation: 'run',
+			diagnostic: 'dns-lookup',
+			target: 'example.com',
+			checkOptions: { mappingMode: 'defineBelow', value: { recordType: 'A' } },
+			options: { locationId: 'London', optionsJson: '{"recordType":"MX"}', idempotencyKey: 'dns-1' },
+		}, v2);
+		const post = ctx.requests.find((r) => r.method === 'POST')!;
+		expect(post.body).toEqual({ target: 'example.com', options: { recordType: 'MX' }, location_id: LOCATIONS[1].id });
+		expect(post.headers['Idempotency-Key']).toBe('dns-1');
+		const error = await run({ resource: 'diagnostic', operation: 'run', diagnostic: 'ping', target: 'example.com', options: { optionsJson: '{nope' } }, v2).catch((e: unknown) => e);
+		expect((error as Error).message).toContain('Check Options (JSON)');
+	});
+
+	it('creates a Heartbeat monitor without a Target', async () => {
+		const { ctx } = await run({ resource: 'monitor', operation: 'create', name: 'Nightly backup', type: 'heartbeat', locations: [], additionalFields: {} }, v2);
+		expect(ctx.requests[0].body).toEqual({ name: 'Nightly backup', type: 'heartbeat', target: 'heartbeat' });
+	});
+
+	it('posts an announcement update from Update Fields and explains an empty update', async () => {
+		const { ctx } = await run({ resource: 'announcement', operation: 'update', statusPageId: rl('p1'), announcementId: rl('a1'), updateFields: { body: 'Fix deployed', status: 'resolved' } }, v2);
+		expect(ctx.requests[0].body).toEqual({ body: 'Fix deployed', status: 'resolved' });
+		const error = await run({ resource: 'announcement', operation: 'update', statusPageId: rl('p1'), announcementId: rl('a1'), updateFields: {}, body: 'ignored in version 2' }, v2).catch((e: unknown) => e);
+		expect((error as Error).message).toBe('Nothing to update');
+		expect((error as { description?: string }).description).toContain("'Update Message' with 'Status'");
+	});
+
+	it.each([1, 2])('stops before the request when only one of Update Message and Status is set (version %i)', async (version) => {
+		const params =
+			version === 1
+				? { body: 'Fix deployed', updateFields: {} }
+				: { updateFields: { status: 'monitoring' } };
+		const error = await run({ resource: 'announcement', operation: 'update', statusPageId: rl('p1'), announcementId: rl('a1'), ...params }, { version }).catch((e: unknown) => e);
+		expect((error as Error).message).toBe("'Update Message' and 'Status' go together");
+	});
+
+	it('creates a host with the description from Additional Fields', async () => {
+		const { ctx } = await run({ resource: 'host', operation: 'create', name: 'web-1', additionalFields: { description: 'Edge', idempotencyKey: 'h-1' } }, v2);
+		expect(ctx.requests[0].body).toEqual({ name: 'web-1', description: 'Edge' });
+		expect(ctx.requests[0].headers['Idempotency-Key']).toBe('h-1');
+	});
+
+	it('searches third-party services with the Search filter', async () => {
+		const { ctx } = await run({ resource: 'thirdPartyService', operation: 'getAll', returnAll: false, limit: 5, filters: { q: ' git ' } }, v2);
+		expect(ctx.requests[0].qs).toEqual({ q: 'git', limit: 5 });
+	});
+
+	it.each([true, false])('always sends the Secret choice on Variable → Set (secret: %s)', async (secret) => {
+		const { ctx } = await run({ resource: 'variable', operation: 'set', name: 'LOGIN_PASSWORD', value: 'x', secret }, v2);
+		expect(ctx.requests[0].body).toEqual({ value: 'x', secret });
 	});
 });

@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { returnAllAndLimit, show } from './common';
+import { optionsCollection, returnAllAndLimit, show, showV1, showV2 } from './common';
 
 function operations(
 	resource: string,
@@ -385,6 +385,15 @@ export const thirdPartyServiceOperations: INodeProperties[] = [
 	]),
 ];
 
+const serviceSearch: INodeProperties = {
+	displayName: 'Search',
+	name: 'q',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. cloud',
+	description: 'Match on name, slug or category',
+};
+
 export const thirdPartyServiceFields: INodeProperties[] = [
 	{
 		displayName: 'Service',
@@ -409,15 +418,12 @@ export const thirdPartyServiceFields: INodeProperties[] = [
 		displayOptions: show(TPS, ['get']),
 	},
 	...returnAllAndLimit(TPS, ['getAll']),
-	{
-		displayName: 'Search',
-		name: 'q',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. cloud',
-		description: 'Match on name, slug or category',
-		displayOptions: show(TPS, ['getAll']),
-	},
+	{ ...serviceSearch, displayOptions: showV1(TPS, ['getAll']) },
+	optionsCollection(TPS, ['getAll'], [serviceSearch], {
+		name: 'filters',
+		displayName: 'Filters',
+		placeholder: 'Add Filter',
+	}),
 ];
 
 // ====================================================================
@@ -469,14 +475,28 @@ export const variableFields: INodeProperties[] = [
 		type: 'string',
 		typeOptions: { password: true },
 		default: '',
-		displayOptions: show(VAR, ['set']),
+		displayOptions: showV1(VAR, ['set']),
 	},
 	{
+		displayName: 'Value',
+		name: 'value',
+		type: 'string',
+		typeOptions: { password: true },
+		required: true,
+		default: '',
+		description: 'The value checks read. It replaces the stored value.',
+		displayOptions: showV2(VAR, ['set']),
+	},
+	{
+		// Required, not an option: left out, WatchFor would keep an existing variable's kind and store
+		// a new one as plain text. The node always sends an explicit choice (default: secret).
 		displayName: 'Secret',
 		name: 'secret',
 		type: 'boolean',
+		required: true,
 		default: true,
-		description: 'Whether the value is write-only: it is never shown or returned again',
+		description:
+			'Whether the value is write-only: it is never shown or returned again. Turn it off for a plain variable the dashboard and the API show.',
 		displayOptions: show(VAR, ['set']),
 	},
 ];

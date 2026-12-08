@@ -24,11 +24,10 @@ The package has two nodes and one credential:
 
 No runtime dependencies. Every request goes through n8n's own HTTP client with your credential.
 
-[Screenshots](#screenshots) · [Installation](#installation) · [Credentials](#credentials) ·
-[Operations](#operations) · [Trigger](#trigger) ·
-[Instant alerts with a webhook](#instant-alerts-with-a-webhook) · [AI agents](#ai-agents) ·
-[Examples](#example-workflows) · [Limits](#limits-and-errors) · [Compatibility](#compatibility) ·
-[Development](#development)
+[Screenshots](#screenshots) · [Setup](#setup) · [Operations](#operations) · [Trigger](#trigger) ·
+[Webhook trigger setup](#webhook-trigger-setup) · [Host agent install](#host-agent-install) ·
+[AI agents](#ai-agents) · [Examples](#example-workflows) · [Plans and limits](#plans-and-limits) ·
+[Node versions](#node-versions) · [Compatibility](#compatibility) · [Development](#development)
 
 ## Screenshots
 
@@ -48,13 +47,13 @@ changing the trigger's state, so you can map fields before you activate the work
   <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/trigger-fetch-test-event.webp" alt="The WatchFor Trigger set to Incident Opened, polling every minute, filtered to the prod tag and critical severity; Fetch Test Event returned incident 4815, HTTP 503 from 3 of 3 locations on the Payments API monitor">
 </picture>
 
-**Diagnostic → Run** sends a live check from a WatchFor probe location. With **Simplify** on you
-get the verdict, the grade, where it ran from, what is left of the hourly allowance and the
-check's own result.
+**Diagnostic → Run** sends a live check from a WatchFor probe location (picked under **Options**;
+leave it out for an automatic one). With **Simplify** on you get the verdict, the grade, where it
+ran from, what is left of the hourly allowance and the check's own result.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/live-check-tls-grade-dark.webp">
-  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/live-check-tls-grade.webp" alt="Diagnostic Run with the SSL/TLS Grade check on shop.acme.example from Frankfurt, Germany; the JSON output shows success true, grade A, remaining_this_hour 8 and the TLS details">
+  <img src="https://raw.githubusercontent.com/watchfor-io/n8n-nodes-watchfor/main/docs/images/live-check-tls-grade.webp" alt="Diagnostic Run with the SSL/TLS Grade check on shop.acme.example, with Location Frankfurt, Germany under Options; the JSON output shows success true, grade A, remaining_this_hour 8 and the TLS details">
 </picture>
 
 **As an AI Agent tool**: the WatchFor node attached three times with different operations, so
@@ -76,7 +75,13 @@ posts a follow-up ([`examples/incident-to-slack-and-jira.json`](examples/inciden
 
 <sub>Screenshots use demo data from a mock of the WatchFor API (n8n 2.50.7).</sub>
 
-## Installation
+## Setup
+
+Three steps: install the package, add a WatchFor API credential, then drop a **WatchFor** or
+**WatchFor Trigger** node into a workflow. New nodes use node version 2; workflows built with an
+earlier release keep working as they are ([Node versions](#node-versions)).
+
+### Installation
 
 **Self-hosted n8n.** Go to **Settings → Community Nodes → Install**, enter
 `n8n-nodes-watchfor`, confirm, and the WatchFor nodes appear in the node panel. Only the instance
@@ -96,7 +101,7 @@ npm install n8n-nodes-watchfor
 verification rules, but it is not verified yet; until it is, Cloud users can reach WatchFor
 through n8n's built-in [MCP Client](#ai-agents).
 
-## Credentials
+### Credentials
 
 1. In WatchFor, open **Settings → API keys** (organization owners and admins) and create a key.
    A key belongs to one organization.
@@ -130,7 +135,7 @@ and checks appear without a node update.
 | **Announcement** | Create, Delete, Get, Get Many, Update (post an update or resolve) |
 | **Contact** | Create, Delete, Get, Get Many, Update |
 | **Contact Group** | Create, Delete, Get, Get Many, Update |
-| **Diagnostic** | Diagnose Target (DNS, propagation, TLS, HTTP and ping from up to 3 regions in one call), Get Many (the 29 live checks with your remaining allowance), Run (one live check from a location you pick, or an automatic one; the check list and each check's options load from WatchFor; Simplify returns the verdict, grade, location and result) |
+| **Diagnostic** | Diagnose Target (DNS, propagation, TLS, HTTP and ping from up to 3 regions in one call), Get Many (the 30 live checks with your remaining allowance), Run (one live check from a location you pick, or an automatic one; the check list and each check's options load from WatchFor; Simplify returns the verdict, grade, location and result) |
 | **Host** | Create (returns the agent token once), Delete, Get, Get Many, Get Metrics, Rotate Token |
 | **Incident** | Acknowledge, Exclude From Uptime, Get, Get Many, Get Post-Mortem, Get Stats, Include in Uptime, Mark as Maintenance, Resolve, Update Post-Mortem |
 | **Location** | Get Many |
@@ -156,22 +161,39 @@ Details that save time:
   pages for you. Several Get operations have **Simplify**, which returns the fields most
   workflows need; turn it off for the full object.
 - **Delete** operations return `{ "deleted": true, "id": "…" }` so the next node still runs.
-- **Idempotency Key** is available on creates and on actions such as Run Check Now: a workflow
-  retry with the same key does not create a second monitor or spend a second check. With several
-  items, make the key unique per item with an expression such as `{{ 'create-' + $json.name }}`;
-  one fixed key would replay the first item's result, or be refused when the bodies differ.
+- **Optional settings sit in a collection**: **Additional Fields** on Create, **Update Fields** on
+  Update, **Filters** on Get Many, **Options** everywhere else. An option you do not add is not
+  sent, so WatchFor applies its own default; each option's description names that default (for
+  example Get Uptime covers the last 24 hours, Incident → Get Stats the last 7 days).
+- **Idempotency Key** is available on creates (under Additional Fields) and on actions such as
+  Acknowledge, Resolve or Run Check Now (under Options): a workflow retry with the same key does
+  not create a second monitor or spend a second check. With several items, make the key unique
+  per item with an expression such as `{{ 'create-' + $json.name }}`; one fixed key would replay
+  the first item's result, or be refused when the bodies differ.
+- **Target** is required on Create monitor and hidden for Heartbeat monitors, which get a ping URL
+  instead (`ping_url` in the output). When **Type** comes from an expression, map **Target** too;
+  an empty value is fine for Heartbeat rows.
 - **Interval** is optional on Create monitor: leave it out and WatchFor uses the type's default
   for your plan. Which types need locations is decided by WatchFor too (Heartbeat, for example,
   places itself); a missing location comes back as an error that names the field.
+- **Alert Rule → Create** loads metrics and operators for the selected monitor's type, with the
+  exact strings the alerting engine expects; **Monitor → Get Types** lists them with example
+  values.
+- **Announcement → Update** posts an update when **Update Message** and **Status** are set
+  together (Resolved closes the announcement); the other Update Fields edit the title, severity
+  and affected components.
+- **Variable → Set** always says whether the value is a secret. **Secret** is on by default: the
+  value is write-only and never shown or returned again.
 
-A few settings are not in the REST API and therefore not in the node: creating notification
-channels, changing on-call schedules and muting alerts stay in the WatchFor dashboard
-([full list](https://watchfor.io/docs/api#dashboard-only)).
+Not in the node yet: creating notification channels and changing on-call schedules and escalation
+policies (all three are in the [REST API](https://watchfor.io/docs/api)). Muting alerts stays in
+the WatchFor dashboard ([dashboard-only settings](https://watchfor.io/docs/api#dashboard-only)).
 
 ## Trigger
 
 **WatchFor Trigger** polls the API on the schedule you set (every minute or slower) and never
-emits the same event twice.
+emits the same event twice. It needs no inbound connection. For delivery within seconds, use the
+Webhook alert channel instead ([Webhook trigger setup](#webhook-trigger-setup)).
 
 | Event | Fires when | Filters |
 | --- | --- | --- |
@@ -195,17 +217,20 @@ How it behaves:
 - Each item carries `event` (for example `incident.opened`) and `detected_at`, then the incident
   or monitor fields. Turn off **Simplify** for the full API object.
 
-## Instant alerts with a webhook
+<a id="instant-alerts-with-a-webhook"></a>
 
-Polling needs no inbound connection. For delivery within seconds, use WatchFor's **Webhook**
-alert channel with an n8n **Webhook** node:
+## Webhook trigger setup
+
+The WatchFor Trigger checks the API on its schedule. For delivery within seconds, point a
+WatchFor **Webhook** alert channel at an n8n **Webhook** node:
 
 1. In n8n, add a **Webhook** node: method `POST`, **Respond** `Immediately`, and under
    **Options** turn on **Raw Body**. Activate the workflow and copy the production URL. It has
    to be reachable from the internet; WatchFor refuses private and loopback addresses.
 2. In WatchFor, go to **Alerting → Channels & contacts → New channel → Webhook**, paste the URL,
    set an **HMAC Secret**, and attach the contact groups whose monitors should report to it.
-   Channel setup is dashboard-only today.
+   (`POST /notification-channels` in the REST API does the same from a script; the node does not
+   create channels yet.)
 3. WatchFor sends `POST` with `Content-Type: application/json`,
    `User-Agent: WatchFor-AlertManager/1.0` and, when a secret is set,
    `X-WatchFor-Signature: sha256=<hex>`, an HMAC-SHA256 of the raw request body. Events are
@@ -230,6 +255,36 @@ as `<` and `>`, so a re-encoded body hashes differently.
 [`examples/webhook-alert-receiver.json`](examples/webhook-alert-receiver.json) is a ready
 workflow; every payload field is described in
 [watchfor.io/docs/notifications/webhooks](https://watchfor.io/docs/notifications/webhooks).
+
+## Host agent install
+
+**Host → Create** adds a server to WatchFor and returns its agent token; **Host → Rotate Token**
+issues a new one (the old token stops working within a minute). The token is in the node's
+output in plain text, shown only this once: WatchFor never stores it.
+
+Install the agent on the server, as root, with the token from the output:
+
+```bash
+curl -fsSL https://watchfor.io/agent/install.sh | WATCHFOR_TOKEN=<token> sh -s -- --yes --plain
+```
+
+On a terminal, `--token -` makes the installer ask for the token instead, so it stays out of the
+shell history. From n8n, hand the token straight to the step that installs the agent (an **SSH**
+node, or a provisioning tool such as Ansible) with an expression like `{{ $json.token }}`.
+
+Keep the token out of logs:
+
+- n8n saves node output in the execution log. For a workflow that creates hosts, set
+  **Workflow settings → Save successful production executions** to **Do not save**, or limit who
+  can open the executions.
+- Do not post the output to chat or a ticket; pass only `id` and `name` on.
+- Set an **Idempotency Key** (Additional Fields on Create, Options on Rotate Token) when the node
+  may run twice. A retried Create with the same key answers with the same host and
+  `token: null`, because the token is not stored; call **Rotate Token** if the first response was
+  lost.
+
+Host monitoring needs a plan that includes hosts ([Plans and limits](#plans-and-limits)). The
+agent, its metrics and its install options: [watchfor.io/agent](https://watchfor.io/agent).
 
 ## AI agents
 
@@ -330,37 +385,82 @@ thread.
 Apart from the incident command center (tested as described above), every example was run in
 n8n 2.50.7 against the WatchFor API before release, with notifications swapped for no-op nodes.
 
-## Limits and errors
+<a id="limits-and-errors"></a>
+
+## Plans and limits
+
+The REST API, the MCP server and the 30 live checks are on every WatchFor plan, Free included.
+Some operations need a plan feature or spend an allowance:
+
+| Operation | Plan or allowance |
+| --- | --- |
+| Diagnostic → Run, Diagnose Target | Each check sends real traffic from WatchFor probe IPs and spends that check's hourly allowance; **Diagnostic → Get Many** shows what is left. Picking the location of a check needs a paid plan. |
+| Diagnostic → Diagnose Target | Needs a plan that can pick locations. Each underlying check spends its own allowance; a check your plan blocks comes back as `skipped` instead of failing the call. |
+| Monitor → Run Check Now | One per monitor per hour. When it is used up the node stops at once and says when the next check is allowed. |
+| Incident → Get Post-Mortem, Update Post-Mortem | Post-mortems need Starter or above. Publishing a post-mortem to a status page and deleting it stay in the WatchFor dashboard. |
+| Host → Create and the other host operations | A plan that includes hosts (`max_hosts` in **Account → Get Plan**). |
+| Monitor → Create | The plan sets the number of monitors, the shortest interval per type and the locations you can use. |
+
+**Account → Get Plan** returns your limits and current usage; the full table is at
+[watchfor.io/pricing](https://watchfor.io/pricing).
+
+### Rate limits and errors
 
 - The API allows **60 requests per minute** per API key on every plan. When WatchFor answers
   `429`, the node waits for `Retry-After` (up to 60 seconds) and retries up to three times. For
   runs over hundreds of items, use **Loop Over Items** with a **Wait** node.
-- **Run Check Now** has its own budget, one per monitor per hour. When it is used up the node
-  stops at once and says when the next check is allowed.
 - **Maintenance Window → End Now** works on a running window only. A window planned for later,
   switched off or already over is refused (`409`) and left as it is; to cancel a planned window,
   delete it. Set an **Idempotency Key** when the node may run twice (Retry On Fail, a re-run CI
   job): the retry returns the first answer instead of the refusal.
-- **Live checks** (Diagnostic → Run and Diagnose Target) send real traffic from WatchFor's probe
-  IPs and spend an hourly allowance per check, plus an hourly cap on distinct targets.
-  **Diagnostic → Get Many** shows what is left for each check. When an allowance is used up the
+- **Live checks** also have an hourly cap on distinct targets. When an allowance is used up the
   node says so and when it frees up; in loops, check fewer targets per hour or spread them out.
-  A check that runs and finds a problem is a normal result with `success: false`.
-- Plan features: choosing the location of a live check and **Diagnose Target** need a paid plan;
-  post-mortems need Starter or above; hosts need a plan that includes hosts. See
-  [watchfor.io/pricing](https://watchfor.io/pricing). The REST API, the MCP server and the 29
-  live checks are on every plan, Free included.
+  A check that runs and finds a problem is a normal result with `success: false`; only checks
+  that could not run stop the node.
 - Errors show WatchFor's own message, for example
   `config.method: Invalid option: expected one of "GET"|"POST"|…`, plus a line on how to fix it.
   With **On Error → Continue**, a failed item outputs `error` and `description` and the workflow
   goes on.
 
+## Node versions
+
+n8n stores the node version in each saved workflow, and a new node always gets the latest one.
+A change that could break a saved workflow ships as a new node version, so nothing you built
+stops working after an update.
+
+| WatchFor node | Since | What changed |
+| --- | --- | --- |
+| Version 2 | 0.3.0 | Optional parameters moved into collections, following n8n's guidelines for verified nodes. Create monitor's **Target** is required and hidden for Heartbeat. **Variable → Set** needs a **Value**. |
+| Version 1 | 0.1.1 | First release. Saved workflows keep this version and its layout. |
+
+Where the moved parameters are in version 2:
+
+| Operation | Version 1 (top level) | Version 2 |
+| --- | --- | --- |
+| Incident → Acknowledge, Resolve, Include in Uptime, Mark as Maintenance; Monitor → Pause, Resume, Run Check Now, Bulk Action; Maintenance Window → End Now; Host → Rotate Token | Idempotency Key | Options → Idempotency Key |
+| Incident → Exclude From Uptime | Reason, Idempotency Key | Options |
+| Incident → Get Stats | Period (default 30 days) | Options → Period (left out: 7 days) |
+| Monitor → Get Uptime | Period (default 30 days), Include Response Time Series | Options (Period left out: 24 hours) |
+| Monitor → Set Expected Change | Window (Minutes), Note, Idempotency Key | Options (Window left out: 15 minutes) |
+| Monitor → Get Checks | Include Location Breakdown | Options |
+| Monitor → Get Types | Type | Filters → Type |
+| Diagnostic → Run | Location, Options (JSON), Idempotency Key | Options → Location, Check Options (JSON), Idempotency Key |
+| Diagnostic → Diagnose Target | Max Locations, Location Names or IDs, Idempotency Key | Options |
+| Host → Create | Description, Idempotency Key | Additional Fields |
+| Host → Get Metrics | Range | Options → Range |
+| Announcement → Update | Update Message | Update Fields → Update Message |
+| Third-Party Service → Get Many | Search | Filters → Search |
+
+To move a saved workflow to version 2, add a new WatchFor node with the same operation, set the
+values in their new place and delete the old node. There is no need to do it: version 1 stays
+supported.
+
 ## Compatibility
 
 - Tested with self-hosted n8n **2.50.7** (Docker).
 - Uses node API version 1 and the `n8n-workflow` package n8n provides at runtime.
-- The nodes start at version 1. A change that could break existing workflows ships as a new
-  node version, so workflows built on version 1 keep working.
+- The WatchFor node has versions 1 and 2 ([Node versions](#node-versions)); the trigger and the
+  credential are at version 1.
 
 ## Development
 

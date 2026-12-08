@@ -1,5 +1,15 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { hostLocator, idempotencyField, notice, returnAllAndLimit, show, simplifyField } from './common';
+import {
+	hostLocator,
+	idempotencyField,
+	idempotencyOption,
+	notice,
+	optionsCollection,
+	returnAllAndLimit,
+	show,
+	showV1,
+	simplifyField,
+} from './common';
 
 const R = 'host';
 
@@ -54,13 +64,34 @@ export const hostOperations: INodeProperties[] = [
 	},
 ];
 
+const hostDescription: INodeProperties = {
+	displayName: 'Description',
+	name: 'description',
+	type: 'string',
+	default: '',
+};
+
+const range: INodeProperties = {
+	displayName: 'Range',
+	name: 'range',
+	type: 'options',
+	default: '24h',
+	options: [
+		{ name: 'Last 1 Hour', value: '1h' },
+		{ name: 'Last 24 Hours', value: '24h' },
+		{ name: 'Last 30 Days', value: '30d' },
+		{ name: 'Last 6 Hours', value: '6h' },
+		{ name: 'Last 7 Days', value: '7d' },
+	],
+};
+
 export const hostFields: INodeProperties[] = [
 	hostLocator(R, ['delete', 'get', 'getMetrics', 'rotateToken']),
 	notice(
 		R,
 		['create', 'rotateToken'],
 		'hostTokenNotice',
-		'The output contains the agent token in plain text, shown only this once. Store it in a secret manager and avoid logging it. Install: curl -fsSL https://watchfor.io/agent/install.sh | WATCHFOR_TOKEN=<token> sh -s -- --yes --plain',
+		'The output contains the agent token in plain text, shown only this once. Store it in a secret manager.',
 	),
 	{
 		displayName: 'Name',
@@ -71,13 +102,7 @@ export const hostFields: INodeProperties[] = [
 		placeholder: 'e.g. web-1',
 		displayOptions: show(R, ['create']),
 	},
-	{
-		displayName: 'Description',
-		name: 'description',
-		type: 'string',
-		default: '',
-		displayOptions: show(R, ['create']),
-	},
+	{ ...hostDescription, displayOptions: showV1(R, ['create']) },
 	...returnAllAndLimit(R, ['getAll']),
 	{
 		displayName: 'Filters',
@@ -112,19 +137,21 @@ export const hostFields: INodeProperties[] = [
 			'Comma-separated metric names, 1–28. Examples: cpu.usage_pct, load.1, mem.used_pct, disk.used_pct, net.rx_bytes_per_s, sys.uptime_s. The full list is in the WatchFor Hosts docs.',
 		displayOptions: show(R, ['getMetrics']),
 	},
-	{
-		displayName: 'Range',
-		name: 'range',
-		type: 'options',
-		default: '24h',
-		options: [
-			{ name: 'Last 1 Hour', value: '1h' },
-			{ name: 'Last 24 Hours', value: '24h' },
-			{ name: 'Last 30 Days', value: '30d' },
-			{ name: 'Last 6 Hours', value: '6h' },
-			{ name: 'Last 7 Days', value: '7d' },
-		],
-		displayOptions: show(R, ['getMetrics']),
-	},
+	{ ...range, displayOptions: showV1(R, ['getMetrics']) },
 	idempotencyField(R, ['create', 'rotateToken']),
+
+	// Version 2: optional parameters in collections
+	optionsCollection(
+		R,
+		['create'],
+		[
+			{ ...hostDescription, placeholder: 'e.g. Edge proxy, Frankfurt', description: 'Free text about the host, e.g. its role' },
+			idempotencyOption(),
+		],
+		{ name: 'additionalFields', displayName: 'Additional Fields', placeholder: 'Add Field' },
+	),
+	optionsCollection(R, ['rotateToken'], [idempotencyOption()]),
+	optionsCollection(R, ['getMetrics'], [
+		{ ...range, description: 'The time range of the series. Without this option WatchFor returns the last 24 hours.' },
+	]),
 ];

@@ -1,11 +1,13 @@
 import type { INodeProperties } from 'n8n-workflow';
 import {
+	FROM_VERSION_2,
 	idempotencyField,
 	idempotencyOption,
 	monitorLocator,
-	notice,
+	optionsCollection,
 	returnAllAndLimit,
 	show,
+	showV1,
 	simplifyField,
 } from './common';
 
@@ -91,7 +93,7 @@ export const monitorOperations: INodeProperties[] = [
 				name: 'Run Check Now',
 				value: 'checkNow',
 				description:
-					'Dispatch one immediate check. The result appears in Get Checks within the probe timeout.',
+					"Dispatch one immediate check. Spends the plan's hourly Run Check Now budget for this monitor; when it is used up, the node stops with the time the next check is allowed. The result appears in Get Checks within the probe timeout.",
 				action: 'Run a check of a monitor now',
 			},
 			{
@@ -111,6 +113,55 @@ export const monitorOperations: INodeProperties[] = [
 		default: 'getAll',
 	},
 ];
+
+const uptimePeriod: INodeProperties = {
+	displayName: 'Period',
+	name: 'period',
+	type: 'options',
+	default: '24h',
+	options: [
+		{ name: 'Last 1 Hour', value: '1h' },
+		{ name: 'Last 24 Hours', value: '24h' },
+		{ name: 'Last 30 Days', value: '30d' },
+		{ name: 'Last 7 Days', value: '7d' },
+		{ name: 'Last 90 Days', value: '90d' },
+	],
+};
+
+const series: INodeProperties = {
+	displayName: 'Include Response Time Series',
+	name: 'series',
+	type: 'boolean',
+	default: false,
+	description: 'Whether to add bucketed response times on a time axis (periods up to 7 days)',
+};
+
+const expectedChangeWindow: INodeProperties = {
+	displayName: 'Window (Minutes)',
+	name: 'window',
+	type: 'number',
+	default: 15,
+	typeOptions: { minValue: 1, maxValue: 60 },
+	description: 'Minutes the release-marker window stays open, 1–60',
+};
+
+const expectedChangeNote: INodeProperties = {
+	displayName: 'Note',
+	name: 'note',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. v2.4 rollout',
+	description: 'Shown in the drift timeline next to the expected change',
+};
+
+const includeLocations: INodeProperties = {
+	displayName: 'Include Location Breakdown',
+	name: 'includeLocations',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether to output one extra item per location with its check count, success rate and response times',
+};
 
 const createOrUpdate = ['create', 'update'];
 
@@ -163,7 +214,21 @@ export const monitorFields: INodeProperties[] = [
 		placeholder: 'e.g. https://example.com',
 		description:
 			'What to monitor. The format depends on the type: a URL for HTTP, host:port for TCP, a domain for DNS or Domain (RDAP). Leave empty for Heartbeat monitors, which get a ping URL instead.',
-		displayOptions: show(R, ['create']),
+		displayOptions: showV1(R, ['create']),
+	},
+	{
+		displayName: 'Target',
+		name: 'target',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'e.g. https://example.com',
+		description:
+			'What to monitor. The format depends on the type: a URL for HTTP, host:port for TCP, a domain for DNS or Domain (RDAP); Monitor → Get Types lists every format. Heartbeat monitors have no target: they get a ping URL instead. When Type comes from an expression, map Target too; an empty value is fine for Heartbeat rows.',
+		displayOptions: {
+			show: { resource: [R], operation: ['create'], '@version': FROM_VERSION_2 },
+			hide: { type: ['heartbeat'] },
+		},
 	},
 	{
 		displayName: 'Location Names or IDs',
@@ -501,42 +566,21 @@ export const monitorFields: INodeProperties[] = [
 		],
 	},
 	simplifyField(R, ['getChecks']),
-	{
-		displayName: 'Include Location Breakdown',
-		name: 'includeLocations',
-		type: 'boolean',
-		default: false,
-		description:
-			'Whether to output one extra item per location with its check count, success rate and response times',
-		displayOptions: show(R, ['getChecks']),
-	},
+	{ ...includeLocations, displayOptions: showV1(R, ['getChecks']) },
+	optionsCollection(R, ['getChecks'], [includeLocations]),
 
 	// ----------------------------------------------------------------
 	// Uptime
 	// ----------------------------------------------------------------
-	{
-		displayName: 'Period',
-		name: 'period',
-		type: 'options',
-		default: '30d',
-		options: [
-			{ name: 'Last 1 Hour', value: '1h' },
-			{ name: 'Last 24 Hours', value: '24h' },
-			{ name: 'Last 30 Days', value: '30d' },
-			{ name: 'Last 7 Days', value: '7d' },
-			{ name: 'Last 90 Days', value: '90d' },
-		],
-		displayOptions: show(R, ['getUptime']),
-	},
-	{
-		displayName: 'Include Response Time Series',
-		name: 'series',
-		type: 'boolean',
-		default: false,
-		description:
-			'Whether to add bucketed response times on a time axis (periods up to 7 days)',
-		displayOptions: show(R, ['getUptime']),
-	},
+	{ ...uptimePeriod, default: '30d', displayOptions: showV1(R, ['getUptime']) },
+	{ ...series, displayOptions: showV1(R, ['getUptime']) },
+	optionsCollection(R, ['getUptime'], [
+		series,
+		{
+			...uptimePeriod,
+			description: 'The period the figures cover. Without this option WatchFor uses the last 24 hours.',
+		},
+	]),
 
 	// ----------------------------------------------------------------
 	// Types
@@ -549,35 +593,40 @@ export const monitorFields: INodeProperties[] = [
 		typeOptions: { loadOptionsMethod: 'getMonitorTypesWithAll' },
 		description:
 			'Return one type only, or all types. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
-		displayOptions: show(R, ['getTypes']),
+		displayOptions: showV1(R, ['getTypes']),
 	},
+	optionsCollection(
+		R,
+		['getTypes'],
+		[
+			{
+				displayName: 'Type Name or ID',
+				name: 'type',
+				type: 'options',
+				default: '',
+				typeOptions: { loadOptionsMethod: 'getMonitorTypes' },
+				description:
+					'Return this type only. Without this filter every type is returned. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+		],
+		{ name: 'typeFilters', displayName: 'Filters', placeholder: 'Add Filter' },
+	),
 
 	// ----------------------------------------------------------------
 	// Check now / pause / resume / expected change
 	// ----------------------------------------------------------------
-	notice(
-		R,
-		['checkNow'],
-		'checkNowNotice',
-		"Run Check Now spends your plan's hourly check-now budget for this monitor. When it is used up the node stops with the time the next check is allowed.",
-	),
-	{
-		displayName: 'Window (Minutes)',
-		name: 'window',
-		type: 'number',
-		default: 15,
-		typeOptions: { minValue: 1, maxValue: 60 },
-		description: 'Minutes the release-marker window stays open, 1–60',
-		displayOptions: show(R, ['setExpectedChange']),
-	},
-	{
-		displayName: 'Note',
-		name: 'note',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. v2.4 rollout',
-		description: 'Shown in the drift timeline next to the expected change',
-		displayOptions: show(R, ['setExpectedChange']),
-	},
+	{ ...expectedChangeWindow, displayOptions: showV1(R, ['setExpectedChange']) },
+	{ ...expectedChangeNote, displayOptions: showV1(R, ['setExpectedChange']) },
 	idempotencyField(R, ['checkNow', 'pause', 'resume', 'setExpectedChange', 'bulkAction']),
+
+	// Version 2: optional parameters in an Options collection
+	optionsCollection(R, ['bulkAction', 'checkNow', 'pause', 'resume'], [idempotencyOption()]),
+	optionsCollection(R, ['setExpectedChange'], [
+		idempotencyOption(),
+		expectedChangeNote,
+		{
+			...expectedChangeWindow,
+			description: 'Minutes the release-marker window stays open, 1–60. Without this option the window is 15 minutes.',
+		},
+	]),
 ];

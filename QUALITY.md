@@ -31,6 +31,15 @@ reviewer checks it with the pull request template.
 - **Get Many** has Return All + Limit and follows `next_cursor`; responses with more than ~10
   fields offer **Simplify** (on by default) that returns the fields workflows need.
 - **Delete** returns `{ "deleted": true, "id": … }`.
+- **Optional parameters go in a collection** (n8n review, December 2026): **Additional Fields**
+  on Create, **Update Fields** on Update, **Filters** on Get Many, **Options** on every other
+  operation. The top level holds required parameters only, plus Return All, Limit, Simplify,
+  resource mappers and choices that always have a value. An option the user did not add is not
+  sent; its description names the default WatchFor applies. When the API decides something
+  important if a field is left out (Variable → Set's `secret`), the field is required instead.
+- **Notices are short warnings only** (120 characters at most, e.g. "the output contains a token").
+  Costs, plan features and how-tos go into the operation or field description (AI agents read
+  those) or the README.
 - **Booleans** start with "Whether…"; placeholders start with "e.g."; labels in Title Case,
   descriptions and hints in sentence case.
 - **Errors explain what happened and the next step.** The node shows WatchFor's own message plus a
@@ -41,8 +50,9 @@ reviewer checks it with the pull request template.
 - Light and dark icons (`watchfor.svg`, `watchfor.dark.svg`) on both nodes and the credential.
 
 Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults, locator modes),
-`test/node.test.ts` (every operation has an action and a description of real length),
-`test/description.snapshot.test.ts`, and review.
+`test/node.test.ts` (every operation has an action and a description of real length; in the
+latest node version every operation keeps its optional parameters in collections; notices stay
+short), `test/description.snapshot.test.ts`, and review.
 
 ## 3. AI tool rules
 
@@ -82,6 +92,14 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
   is never done without a deprecation period.
 - Changes made before the first npm release (such as moving Create monitor's Interval into
   Additional Fields) need no new node version: no saved workflow can depend on them yet.
+- How a new version is built: light versioning (`version: [1, 2]`, `defaultVersion: 2`). A
+  parameter that changes gets a copy per version with `displayOptions.show['@version']`
+  (`[1]` for the old one, `[{ _cnd: { gte: 2 } }]` for the new one); the handler reads the
+  version with `this.getNode().typeVersion`. Every operation runs in both versions in
+  `test/node.test.ts` and `test/contract.test.ts`; the example workflows use the latest version
+  and only parameters it shows (`test/examples.test.ts`).
+- Version history: **2** (0.3.0) optional parameters in collections, Create monitor's Target
+  required and hidden for Heartbeat, Variable → Set's Value required. **1** (0.1.1) first release.
 
 ## 6. API contract
 
@@ -107,20 +125,21 @@ Covered by: `n8n-node lint` (naming, casing, `action` on every option, defaults,
    publish workflow with provenance.
 5. After publish: `npx @n8n/scan-community-package n8n-nodes-watchfor` passes.
 
-## 8. Verification self-check (2026-12-04)
+## 8. Verification self-check (2026-12-04, updated 2026-12-08)
 
 | Guideline | Status |
 | --- | --- |
 | Uses the n8n-node CLI, strict lint passes, zero warnings | pass |
 | Not a duplicate of an existing node; one service per package; trigger is programmatic | pass |
-| Repository public, npm repository and author match (`WatchFor <hello@watchfor.io>`) | pending first push and publish |
+| Repository public, npm repository and author match (`WatchFor <hello@watchfor.io>`) | pass (public since 0.1.1) |
 | MIT license, README with usage and examples | pass |
-| Published from GitHub Actions with provenance | pending first release (`publish.yml` ready) |
+| Published from GitHub Actions with provenance | pass (every release since 0.1.1, SLSA provenance on npm) |
 | No runtime dependencies | pass (the package installs as one package) |
 | No environment variables or file system access in node code | pass |
 | Error handling and input validation | pass |
 | English only | pass |
 | UX: CRUD naming, resource locators, Return All/Limit, Simplify, delete output, casing, "Whether…", "e.g." placeholders | pass |
+| UX: optional parameters in collections, notices only for short warnings (n8n review 2026-12) | pass from node version 2 (0.3.0), test enforced |
 | UX: sorting options for Get Many | n/a — the WatchFor API has a fixed order per list and refuses `sort` |
 | UX: "Output" option (simplified / raw / selected fields) for AI tool nodes | partial — Simplify on/off; selected fields not offered |
 | Credential: password field, connection test, documentation URL, icons | pass |

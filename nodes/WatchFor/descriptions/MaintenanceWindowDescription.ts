@@ -1,5 +1,13 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { idempotencyField, idempotencyOption, returnAllAndLimit, show, simpleLocator, simplifyField } from './common';
+import {
+	idempotencyField,
+	idempotencyOption,
+	optionsCollection,
+	returnAllAndLimit,
+	show,
+	simpleLocator,
+	simplifyField,
+} from './common';
 
 const R = 'maintenanceWindow';
 
@@ -265,4 +273,5 @@ export const maintenanceWindowFields: INodeProperties[] = [
 	},
 	simplifyField(R, ['get', 'getAll']),
 	idempotencyField(R, ['complete']),
+	optionsCollection(R, ['complete'], [idempotencyOption()]),
 ];

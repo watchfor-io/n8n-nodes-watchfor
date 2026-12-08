@@ -30,16 +30,40 @@ const enc = encodeURIComponent;
 // Shared helpers
 // --------------------------------------------------------------------
 
-function idempotencyKey(this: IExecuteFunctions, i: number, fromCollection?: IDataObject): string | undefined {
-	if (fromCollection && typeof fromCollection.idempotencyKey === 'string' && fromCollection.idempotencyKey) {
-		return fromCollection.idempotencyKey;
+/** The Idempotency Key from a collection (Additional Fields or Options). */
+function idempotencyKey(this: IExecuteFunctions, i: number, fromCollection: IDataObject): string | undefined {
+	const key = fromCollection.idempotencyKey;
+	return typeof key === 'string' && key ? key : undefined;
+}
+
+/** Node version 1 kept some optional parameters at the top level of the form. */
+function isVersion1(this: IExecuteFunctions): boolean {
+	return (this.getNode().typeVersion ?? 1) < 2;
+}
+
+/**
+ * Optional parameters of an operation. From node version 2 they are read from the named
+ * collection, and an option the user did not add is left out so WatchFor applies its default.
+ * Version 1 reads the same names from the top level with their version 1 defaults, so saved
+ * workflows keep sending exactly what they sent before.
+ */
+function optionalParameters(
+	this: IExecuteFunctions,
+	i: number,
+	collection: string,
+	version1Defaults: IDataObject,
+): IDataObject {
+	if (!isVersion1.call(this)) return this.getNodeParameter(collection, i, {}) as IDataObject;
+	const values: IDataObject = {};
+	for (const [name, fallback] of Object.entries(version1Defaults)) {
+		values[name] = this.getNodeParameter(name, i, fallback) as IDataObject[string];
 	}
-	try {
-		const key = this.getNodeParameter('idempotencyKey', i, '') as string;
-		return key || undefined;
-	} catch {
-		return undefined;
-	}
+	return values;
+}
+
+/** Optional parameters that are only an Idempotency Key (Options in version 2, top level in 1). */
+function keyOnly(this: IExecuteFunctions, i: number): string | undefined {
+	return idempotencyKey.call(this, i, optionalParameters.call(this, i, 'options', { idempotencyKey: '' }));
 }
 
 async function listOrLimit(
@@ -247,7 +271,9 @@ const monitor: Record<string, Handler> = {
 	},
 
 	async getTypes(i) {
-		const type = this.getNodeParameter('typeFilter', i, '') as string;
+		const type = isVersion1.call(this)
+			? (this.getNodeParameter('typeFilter', i, '') as string)
+			: String((this.getNodeParameter('typeFilters', i, {}) as IDataObject).type ?? '');
 		const response = (await watchForApiRequest.call(this, 'GET', '/meta/monitor-types', undefined, { type }, {
 			itemIndex: i,
 		})) as { data?: IDataObject[]; operators?: string[] };
@@ -256,13 +282,13 @@ const monitor: Record<string, Handler> = {
 
 	async getUptime(i) {
 		const id = getLocatorValue.call(this, 'monitorId', i);
-		const series = this.getNodeParameter('series', i, false) as boolean;
+		const options = optionalParameters.call(this, i, 'options', { period: '30d', series: false });
 		return watchForApiRequest.call(
 			this,
 			'GET',
 			`/monitors/${enc(id)}/uptime`,
 			undefined,
-			{ period: this.getNodeParameter('period', i) as string, series: series ? 'true' : undefined },
+			compact({ period: options.period, series: options.series === true ? 'true' : undefined }),
 			{ itemIndex: i },
 		);
 	},
@@ -273,7 +299,7 @@ const monitor: Record<string, Handler> = {
 		const qs: IDataObject = { hours: filters.hours };
 		if (filters.success === 'failed') qs.success = 'false';
 		if (filters.success === 'passed') qs.success = 'true';
-		const includeLocations = this.getNodeParameter('includeLocations', i, false) as boolean;
+		const includeLocations = optionalParameters.call(this, i, 'options', { includeLocations: false }).includeLocations === true;
 		const rows = await listOrLimit.call(this, i, `/monitors/${enc(id)}/checks`, qs);
 		const output = simplifyIf.call(this, i, rows, simplifyCheck);
 		if (!includeLocations) return output;
@@ -303,7 +329,7 @@ const monitor: Record<string, Handler> = {
 		const id = getLocatorValue.call(this, 'monitorId', i);
 		const response = (await watchForApiRequest.call(this, 'POST', `/monitors/${enc(id)}/pause`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		})) as IDataObject;
 		return simplifyMonitor(response);
 	},
@@ -312,7 +338,7 @@ const monitor: Record<string, Handler> = {
 		const id = getLocatorValue.call(this, 'monitorId', i);
 		const response = (await watchForApiRequest.call(this, 'POST', `/monitors/${enc(id)}/resume`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		})) as IDataObject;
 		return {
 			...simplifyMonitor(response),
@@ -325,20 +351,21 @@ const monitor: Record<string, Handler> = {
 		const id = getLocatorValue.call(this, 'monitorId', i);
 		return watchForApiRequest.call(this, 'POST', `/monitors/${enc(id)}/check-now`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
 	async setExpectedChange(i) {
 		const id = getLocatorValue.call(this, 'monitorId', i);
-		const note = (this.getNodeParameter('note', i, '') as string).trim();
+		const options = optionalParameters.call(this, i, 'options', { window: 15, note: '', idempotencyKey: '' });
+		const note = String(options.note ?? '').trim();
 		return watchForApiRequest.call(
 			this,
 			'POST',
 			`/monitors/${enc(id)}/expected-change`,
-			compact({ window: this.getNodeParameter('window', i, 15) as number, note: note || undefined }),
+			compact({ window: options.window as number | undefined, note: note || undefined }),
 			undefined,
-			{ itemIndex: i, idempotencyKey: idempotencyKey.call(this, i) },
+			{ itemIndex: i, idempotencyKey: idempotencyKey.call(this, i, options) },
 		);
 	},
 
@@ -356,7 +383,7 @@ const monitor: Record<string, Handler> = {
 			'/monitors/bulk',
 			{ action: this.getNodeParameter('bulkAction', i) as string, ids },
 			undefined,
-			{ itemIndex: i, idempotencyKey: idempotencyKey.call(this, i) },
+			{ itemIndex: i, idempotencyKey: keyOnly.call(this, i) },
 		);
 	},
 };
@@ -391,7 +418,7 @@ const incident: Record<string, Handler> = {
 		const id = getIncidentId.call(this, i);
 		return watchForApiRequest.call(this, 'POST', `/incidents/${id}/acknowledge`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
@@ -399,16 +426,17 @@ const incident: Record<string, Handler> = {
 		const id = getIncidentId.call(this, i);
 		return watchForApiRequest.call(this, 'POST', `/incidents/${id}/resolve`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
 	async exclude(i) {
 		const id = getIncidentId.call(this, i);
-		const reason = (this.getNodeParameter('reason', i, '') as string).trim();
+		const options = optionalParameters.call(this, i, 'options', { reason: '', idempotencyKey: '' });
+		const reason = String(options.reason ?? '').trim();
 		return watchForApiRequest.call(this, 'POST', `/incidents/${id}/exclude`, compact({ reason }), undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: idempotencyKey.call(this, i, options),
 		});
 	},
 
@@ -416,7 +444,7 @@ const incident: Record<string, Handler> = {
 		const id = getIncidentId.call(this, i);
 		return watchForApiRequest.call(this, 'POST', `/incidents/${id}/include`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
@@ -424,7 +452,7 @@ const incident: Record<string, Handler> = {
 		const id = getIncidentId.call(this, i);
 		return watchForApiRequest.call(this, 'POST', `/incidents/${id}/mark-maintenance`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
@@ -469,14 +497,10 @@ const incident: Record<string, Handler> = {
 	},
 
 	async getStats(i) {
-		return watchForApiRequest.call(
-			this,
-			'GET',
-			'/incidents/stats',
-			undefined,
-			{ period: this.getNodeParameter('period', i) as string },
-			{ itemIndex: i },
-		);
+		const options = optionalParameters.call(this, i, 'options', { period: '30d' });
+		return watchForApiRequest.call(this, 'GET', '/incidents/stats', undefined, compact({ period: options.period }), {
+			itemIndex: i,
+		});
 	},
 };
 
@@ -512,10 +536,14 @@ const diagnostic: Record<string, Handler> = {
 	async run(i) {
 		const slug = this.getNodeParameter('diagnostic', i) as string;
 		const target = (this.getNodeParameter('target', i) as string).trim();
-		const locationId = this.getNodeParameter('locationId', i, '') as string;
+		const runOptions = optionalParameters.call(this, i, 'options', { locationId: '', optionsJson: '{}', idempotencyKey: '' });
+		const locationId = String(runOptions.locationId ?? '');
+		// Version 1 named the Check Options mapper "options"; version 2 uses that name for the
+		// Options collection and calls the mapper checkOptions.
+		const v1 = isVersion1.call(this);
 		const options = {
-			...mappedValues.call(this, 'options', i),
-			...parseJsonObject(this.getNode(), this.getNodeParameter('optionsJson', i, '{}'), 'Options (JSON)', i),
+			...mappedValues.call(this, v1 ? 'options' : 'checkOptions', i),
+			...parseJsonObject(this.getNode(), runOptions.optionsJson, v1 ? 'Options (JSON)' : 'Check Options (JSON)', i),
 		};
 		const body: IDataObject = { target };
 		if (Object.keys(options).length) body.options = options;
@@ -525,22 +553,20 @@ const diagnostic: Record<string, Handler> = {
 		}
 		const response = await watchForApiRequest.call(this, 'POST', `/diagnostics/${enc(slug)}`, body, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: idempotencyKey.call(this, i, runOptions),
 		});
 		return simplifyIf.call(this, i, [response], simplifyDiagnosticRun)[0];
 	},
 
 	async diagnoseTarget(i) {
 		const target = (this.getNodeParameter('target', i) as string).trim();
-		const locationIds = await resolveLocations.call(this, i, toList(this.getNodeParameter('locationIds', i, [])));
-		const body: IDataObject = {
-			target,
-			max_locations: this.getNodeParameter('maxLocations', i, 3) as number,
-		};
+		const options = optionalParameters.call(this, i, 'options', { maxLocations: 3, locationIds: [], idempotencyKey: '' });
+		const locationIds = await resolveLocations.call(this, i, toList(options.locationIds));
+		const body: IDataObject = compact({ target, max_locations: options.maxLocations as number | undefined });
 		if (locationIds.length) body.location_ids = locationIds;
 		const response = await watchForApiRequest.call(this, 'POST', '/diagnostics/diagnose-target', body, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: idempotencyKey.call(this, i, options),
 		});
 		return simplifyIf.call(this, i, [response], simplifyDiagnosis)[0];
 	},
@@ -611,7 +637,7 @@ const maintenanceWindow: Record<string, Handler> = {
 		const id = getLocatorValue.call(this, 'maintenanceWindowId', i);
 		return watchForApiRequest.call(this, 'POST', `/maintenance-windows/${enc(id)}/complete`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 
@@ -782,14 +808,24 @@ const announcement: Record<string, Handler> = {
 	async update(i) {
 		const pageId = getLocatorValue.call(this, 'statusPageId', i);
 		const id = getLocatorValue.call(this, 'announcementId', i);
-		const body = announcementBody({
-			...(this.getNodeParameter('updateFields', i, {}) as IDataObject),
-			body: this.getNodeParameter('body', i, '') as string,
-		});
+		const fields = this.getNodeParameter('updateFields', i, {}) as IDataObject;
+		// Version 1 has Update Message at the top level; from version 2 it is one of the Update Fields.
+		const body = announcementBody(
+			isVersion1.call(this) ? { ...fields, body: this.getNodeParameter('body', i, '') as string } : fields,
+		);
 		if (Object.keys(body).length === 0) {
 			throw new NodeOperationError(this.getNode(), 'Nothing to update', {
 				itemIndex: i,
-				description: "Enter an 'Update Message' or add a field under 'Update Fields'.",
+				description: isVersion1.call(this)
+					? "Enter an 'Update Message' or add a field under 'Update Fields'."
+					: "Add 'Update Message' with 'Status' to post an update, or another field under 'Update Fields'.",
+			});
+		}
+		if ((body.body === undefined) !== (body.status === undefined)) {
+			throw new NodeOperationError(this.getNode(), "'Update Message' and 'Status' go together", {
+				itemIndex: i,
+				description:
+					'A message and a status post one update to the announcement timeline. Add the missing one, or leave both out to only edit the title, severity or affected components.',
 			});
 		}
 		return watchForApiRequest.call(
@@ -1006,14 +1042,15 @@ const contactGroup: Record<string, Handler> = {
 
 const host: Record<string, Handler> = {
 	async create(i) {
-		const description = (this.getNodeParameter('description', i, '') as string).trim();
+		const additional = optionalParameters.call(this, i, 'additionalFields', { description: '', idempotencyKey: '' });
+		const description = String(additional.description ?? '').trim();
 		return watchForApiRequest.call(
 			this,
 			'POST',
 			'/hosts',
 			compact({ name: this.getNodeParameter('name', i) as string, description: description || undefined }),
 			undefined,
-			{ itemIndex: i, idempotencyKey: idempotencyKey.call(this, i) },
+			{ itemIndex: i, idempotencyKey: idempotencyKey.call(this, i, additional) },
 		);
 	},
 
@@ -1042,12 +1079,13 @@ const host: Record<string, Handler> = {
 	async getMetrics(i) {
 		const id = getLocatorValue.call(this, 'hostId', i);
 		const metrics = toList(this.getNodeParameter('metrics', i)).join(',');
+		const options = optionalParameters.call(this, i, 'options', { range: '24h' });
 		return watchForApiRequest.call(
 			this,
 			'GET',
 			`/hosts/${enc(id)}/metrics`,
 			undefined,
-			{ metrics, range: this.getNodeParameter('range', i) as string },
+			compact({ metrics, range: options.range }),
 			{ itemIndex: i },
 		);
 	},
@@ -1056,7 +1094,7 @@ const host: Record<string, Handler> = {
 		const id = getLocatorValue.call(this, 'hostId', i);
 		return watchForApiRequest.call(this, 'POST', `/hosts/${enc(id)}/rotate-token`, undefined, undefined, {
 			itemIndex: i,
-			idempotencyKey: idempotencyKey.call(this, i),
+			idempotencyKey: keyOnly.call(this, i),
 		});
 	},
 };
@@ -1160,7 +1198,8 @@ const thirdPartyService: Record<string, Handler> = {
 		});
 	},
 	async getAll(i) {
-		const q = (this.getNodeParameter('q', i, '') as string).trim();
+		const filters = optionalParameters.call(this, i, 'filters', { q: '' });
+		const q = String(filters.q ?? '').trim();
 		const returnAll = this.getNodeParameter('returnAll', i, false) as boolean;
 		const limit = returnAll ? 100 : Math.min(100, this.getNodeParameter('limit', i, 50) as number);
 		const response = (await watchForApiRequest.call(this, 'GET', '/third-party-services', undefined, compact({ q, limit }), {

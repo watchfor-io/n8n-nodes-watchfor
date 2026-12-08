@@ -1,12 +1,31 @@
 import type { INodeProperties } from 'n8n-workflow';
 
-type Show = { resource: string[]; operation: string[] };
+type Show = { resource: string[]; operation: string[]; '@version'?: DisplayCondition[] };
+type DisplayCondition = number | { _cnd: { gte: number } };
+
+/**
+ * Node versions. Version 1 kept some optional parameters at the top level of the form; from
+ * version 2 they sit in an Options, Additional Fields or Filters collection. Saved workflows keep
+ * the version they were built with, so version 1 parameters stay, shown only for version 1.
+ */
+export const VERSION_1: DisplayCondition[] = [1];
+export const FROM_VERSION_2: DisplayCondition[] = [{ _cnd: { gte: 2 } }];
 
 export const DASHBOARD_URL = 'https://watchfor.io/dashboard/organization';
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 
 function show(resource: string, operation: string[]): { show: Show } {
 	return { show: { resource: [resource], operation } };
+}
+
+/** Shown in node version 1 only: the parameter moved into a collection in version 2. */
+function showV1(resource: string, operation: string[]): { show: Show } {
+	return { show: { resource: [resource], operation, '@version': VERSION_1 } };
+}
+
+/** Shown from node version 2. */
+function showV2(resource: string, operation: string[]): { show: Show } {
+	return { show: { resource: [resource], operation, '@version': FROM_VERSION_2 } };
 }
 
 interface LocatorConfig {
@@ -221,12 +240,39 @@ export function idempotencyOption(): INodeProperties {
 	};
 }
 
-/** Idempotency key as a top-level parameter. */
+/** Idempotency key as a top-level parameter: node version 1 only. */
 export function idempotencyField(resource: string, operation: string[]): INodeProperties {
 	return {
 		...idempotencyOption(),
 		description: `Optional. ${idempotencyOption().description}`,
-		displayOptions: show(resource, operation),
+		displayOptions: showV1(resource, operation),
+	};
+}
+
+interface CollectionConfig {
+	name?: string;
+	displayName?: string;
+	placeholder?: string;
+}
+
+/**
+ * An Options collection (node version 2) for optional parameters of the given operations.
+ * Options are sorted by display name, as the n8n lint expects.
+ */
+export function optionsCollection(
+	resource: string,
+	operation: string[],
+	options: INodeProperties[],
+	config: CollectionConfig = {},
+): INodeProperties {
+	return {
+		displayName: config.displayName ?? 'Options',
+		name: config.name ?? 'options',
+		type: 'collection',
+		placeholder: config.placeholder ?? 'Add Option',
+		default: {},
+		displayOptions: showV2(resource, operation),
+		options: [...options].sort((a, b) => a.displayName.localeCompare(b.displayName)),
 	};
 }
 
@@ -240,4 +286,4 @@ export function notice(resource: string, operation: string[], name: string, text
 	};
 }
 
-export { show };
+export { show, showV1, showV2 };
