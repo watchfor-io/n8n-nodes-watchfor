@@ -70,12 +70,14 @@
         "resource": "diagnostic",
         "operation": "diagnoseTarget",
         "target": "={{ $fromAI('target', 'Domain, host or URL to check, e.g. example.com', 'string') }}",
-        "maxLocations": 3
+        "options": {
+          "maxLocations": 3
+        }
       },
       "id": "17d11912-293f-5cb8-bc9a-a6b852ab1c62",
       "name": "Diagnose target",
       "type": "n8n-nodes-watchfor.watchForTool",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         300,
         240
@@ -96,7 +98,7 @@
       "id": "0fcebe38-ac3d-5798-9376-d2eea30fb7d5",
       "name": "List monitors",
       "type": "n8n-nodes-watchfor.watchForTool",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         480,
         240
@@ -115,7 +117,7 @@
       "id": "8cfd472a-77a8-50f4-bde0-627a12a6e256",
       "name": "Recent incidents",
       "type": "n8n-nodes-watchfor.watchForTool",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         660,
         240

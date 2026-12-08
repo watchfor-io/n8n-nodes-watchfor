@@ -1,4 +1,5 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type { INodeProperties, INodeTypeDescription } from 'n8n-workflow';
+import { NodeHelpers } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 import { WatchFor } from '../nodes/WatchFor/WatchFor.node';
 import bulk from '../examples/bulk-create-monitors-from-sheet.json';
@@ -16,10 +17,13 @@ import weekly from '../examples/weekly-sla-report-email.json';
 // The example workflows are documentation users import. They must keep matching the node:
 // every WatchFor node uses a resource and operation that exists, connections point at real
 // nodes, and no file carries credentials.
-type Workflow = { name: string; nodes: Array<{ name: string; type: string; parameters: Record<string, unknown>; credentials?: unknown }>; connections: Record<string, Record<string, Array<Array<{ node: string }>>>> };
+type Workflow = { name: string; nodes: Array<{ name: string; type: string; typeVersion: number; parameters: Record<string, unknown>; credentials?: unknown }>; connections: Record<string, Record<string, Array<Array<{ node: string }>>>> };
 const examples = { bulk, deploy, propagation, expiry, commandCenter, incidentToSlack, enrichment, agent, receiver, audit, weekly } as unknown as Record<string, Workflow>;
 
-const properties = new WatchFor().description.properties as INodeProperties[];
+const description = new WatchFor().description as INodeTypeDescription;
+const properties = description.properties as INodeProperties[];
+// The AI Agent tool variant n8n derives from usableAsTool adds these two parameters.
+const TOOL_PARAMETERS = new Set(['descriptionType', 'toolDescription']);
 const operations = new Set<string>();
 for (const prop of properties.filter((p) => p.name === 'operation')) {
 	const resource = (prop.displayOptions?.show?.resource as string[])[0];
@@ -32,6 +36,23 @@ describe.each(Object.entries(examples))('example %s', (_name, workflow) => {
 			if (node.type === 'n8n-nodes-watchfor.watchFor' || node.type === 'n8n-nodes-watchfor.watchForTool') {
 				const key = `${String(node.parameters.resource)}.${String(node.parameters.operation)}`;
 				expect(operations.has(key), `${node.name}: ${key}`).toBe(true);
+			}
+		}
+	});
+
+	it('uses the current node version and only parameters that version shows', () => {
+		for (const node of workflow.nodes) {
+			if (node.type !== 'n8n-nodes-watchfor.watchFor' && node.type !== 'n8n-nodes-watchfor.watchForTool') continue;
+			expect(node.typeVersion, node.name).toBe(description.defaultVersion);
+			const instance = { id: node.name, name: node.name, type: node.type, typeVersion: node.typeVersion, position: [0, 0] as [number, number], parameters: node.parameters };
+			const shown = new Set(
+				properties
+					.filter((p) => NodeHelpers.displayParameter(node.parameters as never, p, instance, description))
+					.map((p) => p.name),
+			);
+			for (const name of Object.keys(node.parameters)) {
+				if (TOOL_PARAMETERS.has(name)) continue;
+				expect(shown.has(name), `${node.name}: "${name}" is not a parameter of version ${node.typeVersion}`).toBe(true);
 			}
 		}
 	});

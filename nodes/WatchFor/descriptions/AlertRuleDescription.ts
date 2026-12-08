@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { idempotencyOption, monitorLocator, notice, show, simpleLocator } from './common';
+import { idempotencyOption, monitorLocator, show, simpleLocator } from './common';
 
 const R = 'alertRule';
 
@@ -119,12 +119,6 @@ export const alertRuleFields: INodeProperties[] = [
 		'searchAlertRules',
 		'The alert rule of the monitor',
 	),
-	notice(
-		R,
-		['create', 'update'],
-		'alertRuleNotice',
-		'Metrics and operators are loaded for the selected monitor\'s type, with the exact strings the alerting engine expects. Monitor → Get Types lists them with example values.',
-	),
 	{
 		displayName: 'Name',
 		name: 'name',
@@ -142,7 +136,7 @@ export const alertRuleFields: INodeProperties[] = [
 		default: '',
 		typeOptions: { loadOptionsMethod: 'getAlertMetrics', loadOptionsDependsOn: ['monitorId.value'] },
 		description:
-			'What the rule evaluates. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			'What the rule evaluates. Metrics are loaded for the selected monitor\'s type, with the exact strings the alerting engine expects; Monitor → Get Types lists them with example values. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 		displayOptions: show(R, ['create']),
 	},
 	{
@@ -153,7 +147,7 @@ export const alertRuleFields: INodeProperties[] = [
 		default: '',
 		typeOptions: { loadOptionsMethod: 'getAlertOperators', loadOptionsDependsOn: ['monitorId.value'] },
 		description:
-			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+			'How the metric is compared with the value. Operators are loaded for the selected monitor\'s type. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 		displayOptions: show(R, ['create']),
 	},
 	{
@@ -198,6 +192,8 @@ export const alertRuleFields: INodeProperties[] = [
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. response_time_ms',
+				description:
+					"The exact metric string the alerting engine expects for the monitor's type. Monitor → Get Types lists them with example values.",
 			},
 			{ displayName: 'Name', name: 'name', type: 'string', default: '' },
 			{
@@ -206,6 +202,7 @@ export const alertRuleFields: INodeProperties[] = [
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. >',
+				description: "An operator of the monitor's type, as listed by Monitor → Get Types",
 			},
 			{ displayName: 'Value', name: 'value', type: 'string', default: '' },
 		],

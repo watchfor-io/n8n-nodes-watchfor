@@ -231,3 +231,89 @@ export const OPERATION_VARIANTS: Array<[string, string, IDataObject]> = [
 	['variable', 'set', { name: 'API_TOKEN', value: 'abc', secret: false }],
 	['thirdPartyService', 'getAll', { returnAll: true, q: '' }],
 ];
+
+// --------------------------------------------------------------------------------------------
+// Node version 2: optional parameters moved into Options / Additional Fields / Filters
+// collections, Create monitor's Target is required (hidden for Heartbeat), Variable → Set needs a
+// Value. Operations not listed here take the same parameters in both versions.
+// --------------------------------------------------------------------------------------------
+
+const V2_OVERRIDES: Record<string, Record<string, IDataObject>> = {
+	announcement: {
+		update: { statusPageId: rl(PAGE), announcementId: rl('a1'), updateFields: { body: 'Fixed', status: 'resolved' } },
+	},
+	diagnostic: {
+		diagnoseTarget: { target: 'example.com', options: { maxLocations: 2, locationIds: ['Frankfurt'] } },
+		run: { diagnostic: 'ping', target: 'example.com', options: { optionsJson: '{"count": 3}' } },
+	},
+	host: {
+		create: { name: 'web-1', additionalFields: { description: 'Edge' } },
+		getMetrics: { hostId: rl(MONITOR), metrics: 'cpu.usage_pct, mem.used_pct', options: { range: '6h' } },
+	},
+	incident: {
+		exclude: { incidentId: rl('5'), options: { reason: 'Probe-side DNS' } },
+		getStats: { options: { period: '7d' } },
+	},
+	monitor: {
+		getChecks: { monitorId: rl(MONITOR), returnAll: false, limit: 3, checkFilters: {}, simplify: true, options: {} },
+		getTypes: { typeFilters: { type: 'http' } },
+		getUptime: { monitorId: rl(MONITOR), options: { period: '7d', series: true } },
+		setExpectedChange: { monitorId: rl(MONITOR), options: { window: 20, note: 'v2.4' } },
+	},
+	thirdPartyService: { getAll: { returnAll: false, limit: 10, filters: { q: 'git' } } },
+	variable: { set: { name: 'LOGIN_PASSWORD', value: 's3cret', storeAs: 'secret' } },
+};
+
+export const OPERATION_PARAMS_V2: Record<string, Record<string, IDataObject>> = Object.fromEntries(
+	Object.entries(OPERATION_PARAMS).map(([resource, operations]) => [
+		resource,
+		{ ...operations, ...(V2_OVERRIDES[resource] ?? {}) },
+	]),
+);
+
+/** Version 1 variants whose parameters changed in version 2; replaced by the entries below. */
+const CHANGED_IN_V2 = new Set([
+	'monitor.getUptime',
+	'monitor.getChecks',
+	'incident.getStats',
+	'maintenanceWindow.complete',
+	'announcement.update',
+	'diagnostic.run',
+	'diagnostic.diagnoseTarget',
+	'thirdPartyService.getAll',
+	'variable.set',
+]);
+
+export const OPERATION_VARIANTS_V2: Array<[string, string, IDataObject]> = [
+	...OPERATION_VARIANTS.filter(([resource, operation]) => !CHANGED_IN_V2.has(`${resource}.${operation}`)),
+	['monitor', 'create', { name: 'Nightly backup', type: 'heartbeat', locations: [], additionalFields: { interval: 86400, idempotencyKey: 'hb-1' } }],
+	['monitor', 'getUptime', { monitorId: rl(MONITOR), options: { period: '1h', series: false } }],
+	['monitor', 'getChecks', { monitorId: rl(MONITOR), returnAll: false, limit: 5, checkFilters: { hours: 48, success: 'passed' }, simplify: false, options: { includeLocations: true } }],
+	['monitor', 'getTypes', { typeFilters: {} }],
+	['monitor', 'checkNow', { monitorId: rl(MONITOR), options: { idempotencyKey: 'now-1' } }],
+	['monitor', 'pause', { monitorId: rl(MONITOR), options: { idempotencyKey: 'pause-1' } }],
+	['monitor', 'resume', { monitorId: rl(MONITOR), options: { idempotencyKey: 'resume-1' } }],
+	['monitor', 'bulkAction', { bulkAction: 'delete', monitorIds: MONITOR, options: { idempotencyKey: 'bulk-1' } }],
+	['monitor', 'setExpectedChange', { monitorId: rl(MONITOR), options: { idempotencyKey: 'ec-1', note: 'v2.5 rollout', window: 60 } }],
+	['incident', 'acknowledge', { incidentId: rl('9'), options: { idempotencyKey: 'ack-9' } }],
+	['incident', 'resolve', { incidentId: rl('9'), options: { idempotencyKey: 'res-9' } }],
+	['incident', 'exclude', { incidentId: rl('9'), options: { idempotencyKey: 'ex-9', reason: 'Probe-side DNS outage' } }],
+	['incident', 'include', { incidentId: rl('9'), options: { idempotencyKey: 'in-9' } }],
+	['incident', 'markMaintenance', { incidentId: rl('9'), options: { idempotencyKey: 'mm-9' } }],
+	['incident', 'getStats', { options: { period: '90d' } }],
+	['maintenanceWindow', 'complete', { maintenanceWindowId: rl('6a761e5b-0082-4620-98a4-174306e4fb3f'), options: { idempotencyKey: 'mw-end-1' } }],
+	['announcement', 'update', {
+		statusPageId: rl(PAGE), announcementId: rl('a1'),
+		updateFields: { affectedComponentIds: ['c1'], affectedMonitorIds: `${MONITOR}`, body: 'Monitoring the fix', severity: 'critical', status: 'monitoring', title: 'Payments degraded' },
+	}],
+	['diagnostic', 'run', {
+		diagnostic: 'dns-lookup', target: 'example.com', checkOptions: { mappingMode: 'defineBelow', value: { recordType: 'MX' } },
+		options: { idempotencyKey: 'd-1', locationId: LOCATIONS[0].id, optionsJson: '{}' }, simplify: false,
+	}],
+	['diagnostic', 'diagnoseTarget', { target: 'example.com', options: { idempotencyKey: 'dt-1', locationIds: [LOCATIONS[1].id], maxLocations: 1 }, simplify: false }],
+	['host', 'create', { name: 'web-2', additionalFields: { description: 'Edge proxy', idempotencyKey: 'h-1' } }],
+	['host', 'rotateToken', { hostId: rl(MONITOR), options: { idempotencyKey: 'rot-1' } }],
+	['host', 'getMetrics', { hostId: rl(MONITOR), metrics: 'load.1', options: { range: '30d' } }],
+	['thirdPartyService', 'getAll', { returnAll: true, filters: { q: '' } }],
+	['variable', 'set', { name: 'API_TOKEN', value: 'abc', storeAs: 'plain' }],
+];

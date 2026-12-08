@@ -73,7 +73,7 @@
       "id": "e15b0ff4-9fe4-5513-a153-841d57e6a4bb",
       "name": "Create monitor",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         440,
         0

@@ -185,7 +185,7 @@
       "id": "fd7f06f2-9fc2-513e-b3e1-7cf2ad9296e3",
       "name": "Get monitor",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         200,
         0
@@ -211,18 +211,19 @@
         "operation": "run",
         "diagnostic": "={{ $json.check }}",
         "target": "={{ $json.target }}",
-        "locationId": "={{ $json.location }}",
-        "options": {
+        "checkOptions": {
           "mappingMode": "defineBelow",
           "value": null
         },
-        "optionsJson": "{}",
+        "options": {
+          "locationId": "={{ $json.location }}"
+        },
         "simplify": true
       },
       "id": "38943d62-b8a9-59b6-a0f3-70558420239f",
       "name": "Run live checks",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         600,
         0
@@ -667,7 +668,7 @@
       "id": "86bb34b4-ef72-5dd7-8ade-6b3d628c946b",
       "name": "Get incident",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         600,
         755
@@ -874,7 +875,7 @@
       "id": "48e0af7e-5545-5fd4-8974-4bdb8b2a0fa6",
       "name": "Draft post-mortem",
       "type": "n8n-nodes-watchfor.watchFor",
-      "typeVersion": 1,
+      "typeVersion": 2,
       "position": [
         800,
         1065

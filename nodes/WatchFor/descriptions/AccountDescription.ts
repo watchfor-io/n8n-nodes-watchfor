@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { returnAllAndLimit, show } from './common';
+import { optionsCollection, returnAllAndLimit, show, showV1, showV2 } from './common';
 
 function operations(
 	resource: string,
@@ -385,6 +385,15 @@ export const thirdPartyServiceOperations: INodeProperties[] = [
 	]),
 ];
 
+const serviceSearch: INodeProperties = {
+	displayName: 'Search',
+	name: 'q',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. cloud',
+	description: 'Match on name, slug or category',
+};
+
 export const thirdPartyServiceFields: INodeProperties[] = [
 	{
 		displayName: 'Service',
@@ -409,15 +418,12 @@ export const thirdPartyServiceFields: INodeProperties[] = [
 		displayOptions: show(TPS, ['get']),
 	},
 	...returnAllAndLimit(TPS, ['getAll']),
-	{
-		displayName: 'Search',
-		name: 'q',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. cloud',
-		description: 'Match on name, slug or category',
-		displayOptions: show(TPS, ['getAll']),
-	},
+	{ ...serviceSearch, displayOptions: showV1(TPS, ['getAll']) },
+	optionsCollection(TPS, ['getAll'], [serviceSearch], {
+		name: 'filters',
+		displayName: 'Filters',
+		placeholder: 'Add Filter',
+	}),
 ];
 
 // ====================================================================
@@ -469,7 +475,17 @@ export const variableFields: INodeProperties[] = [
 		type: 'string',
 		typeOptions: { password: true },
 		default: '',
-		displayOptions: show(VAR, ['set']),
+		displayOptions: showV1(VAR, ['set']),
+	},
+	{
+		displayName: 'Value',
+		name: 'value',
+		type: 'string',
+		typeOptions: { password: true },
+		required: true,
+		default: '',
+		description: 'The value checks read. It replaces the stored value.',
+		displayOptions: showV2(VAR, ['set']),
 	},
 	{
 		displayName: 'Secret',
@@ -477,6 +493,29 @@ export const variableFields: INodeProperties[] = [
 		type: 'boolean',
 		default: true,
 		description: 'Whether the value is write-only: it is never shown or returned again',
-		displayOptions: show(VAR, ['set']),
+		displayOptions: showV1(VAR, ['set']),
+	},
+	{
+		// Required, not an option: left out, WatchFor would keep an existing variable's kind and store
+		// a new one as plain text. The node always sends an explicit secret: true or false.
+		displayName: 'Store As',
+		name: 'storeAs',
+		type: 'options',
+		required: true,
+		default: 'secret',
+		options: [
+			{
+				name: 'Plain',
+				value: 'plain',
+				description: 'Checks read it, and the dashboard and the API show the value',
+			},
+			{
+				name: 'Secret (Write-Only)',
+				value: 'secret',
+				description: 'Checks read it; the value is never shown or returned again',
+			},
+		],
+		description: 'How WatchFor keeps the value. A secret can be replaced or deleted later, but not read.',
+		displayOptions: showV2(VAR, ['set']),
 	},
 ];

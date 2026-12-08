@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-watchfor",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "n8n community node for WatchFor uptime and infrastructure monitoring: monitors, incidents, live diagnostics, maintenance windows, status page announcements, hosts and reports, plus a polling trigger for incidents and monitor status changes.",
 	"license": "MIT",
 	"publishConfig": {

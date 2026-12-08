@@ -1,8 +1,10 @@
 import type { INodeProperties } from 'n8n-workflow';
 import {
 	idempotencyOption,
+	optionsCollection,
 	returnAllAndLimit,
 	show,
+	showV1,
 	simpleLocator,
 	simplifyField,
 	statusPageLocator,
@@ -461,7 +463,7 @@ export const announcementFields: INodeProperties[] = [
 		typeOptions: { rows: 4 },
 		placeholder: 'e.g. A fix is rolling out.',
 		description: 'Posts a new update on the announcement. Leave empty to only edit fields.',
-		displayOptions: show(AN, ['update']),
+		displayOptions: showV1(AN, ['update']),
 	},
 	{
 		displayName: 'Update Fields',
@@ -469,7 +471,7 @@ export const announcementFields: INodeProperties[] = [
 		type: 'collection',
 		placeholder: 'Add Field',
 		default: {},
-		displayOptions: show(AN, ['update']),
+		displayOptions: showV1(AN, ['update']),
 		options: [
 			...affected,
 			announcementSeverity,
@@ -477,6 +479,30 @@ export const announcementFields: INodeProperties[] = [
 			{ displayName: 'Title', name: 'title', type: 'string', default: '' },
 		],
 	},
+	optionsCollection(
+		AN,
+		['update'],
+		[
+			...affected,
+			announcementSeverity,
+			{
+				...announcementStatus,
+				description: 'The new status. Set it together with Update Message to post an update; Resolved closes the announcement.',
+			},
+			{ displayName: 'Title', name: 'title', type: 'string', default: '' },
+			{
+				displayName: 'Update Message',
+				name: 'body',
+				type: 'string',
+				default: '',
+				typeOptions: { rows: 4 },
+				placeholder: 'e.g. A fix is rolling out.',
+				description:
+					'Posts a new update to the announcement timeline. A message and a Status go together; leave both out to only edit the other fields.',
+			},
+		],
+		{ name: 'updateFields', displayName: 'Update Fields', placeholder: 'Add Field' },
+	),
 	...returnAllAndLimit(AN, ['getAll']),
 	simplifyField(AN, ['get', 'getAll']),
 ];

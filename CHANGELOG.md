@@ -6,6 +6,46 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Changed
+
+- **WatchFor node version 2**, from n8n's review for verified community nodes. Optional settings
+  such as Idempotency Key, Period, Range, Reason, Note or the location of a live check sat at the
+  top of the form between the required fields, so a form did not show what an operation needs
+  and what it can take. In version 2 they are in a collection: **Additional Fields** on Create,
+  **Update Fields** on Update, **Filters** on Get Many and **Options** everywhere else. An option
+  you do not add is not sent and WatchFor applies its own default, which the option's description
+  names. Two defaults differ from version 1 because version 1 always sent 30 days: Monitor →
+  Get Uptime without a Period covers the last 24 hours, Incident → Get Stats the last 7 days. The
+  README lists every moved parameter under "Node versions".
+- **Create monitor**: Target is required, so a missing target is flagged in the editor instead of
+  coming back from the API. It is hidden for Heartbeat monitors, which get a ping URL instead.
+- **Variable → Set**: in version 2 Value is required, and the Secret toggle is a required
+  **Store As** choice, **Secret (Write-Only)** (default) or **Plain**. It stays at the top level
+  and is always sent: left out, WatchFor would keep an existing variable's kind and store a new
+  one as plain text.
+- **Announcement → Update** stops before the request when only one of Update Message and Status
+  is set, and says that they go together, instead of passing on the API's 400.
+- Notices on the forms are gone except the short warning about the agent token on Host → Create
+  and Rotate Token. What live checks and Run Check Now cost is in the operation descriptions,
+  which AI agents read too; where alert metrics come from is in the Metric field. Plan features,
+  the polling trigger versus the Webhook channel and the agent install command are in the README
+  (new sections: Setup, Plans and limits, Webhook trigger setup, Host agent install, Node
+  versions).
+- The example workflows use node version 2.
+
+### Compatibility
+
+- Workflows built with 0.1.x and 0.2.0 keep node version 1, with its layout and its defaults, and
+  send the same requests as before, with one difference: Announcement → Update with only one of
+  Update Message and Status now stops with a node error that says they go together, before the
+  request, where it used to send the request and get the API's 400 back. New WatchFor nodes get
+  version 2. The trigger and the credential did not change version.
+- Letting n8n update a saved node from version 1 to version 2 does not carry over the values of
+  the moved parameters (Period, Idempotency Key, Location, Check Options and the others in the
+  README's "Node versions" table); enter them again in their new place.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

@@ -5,7 +5,13 @@ import { WatchForTrigger } from '../nodes/WatchForTrigger/WatchForTrigger.node';
 import { createContext, type RecordedRequest } from './helpers/context';
 import { fakeApi } from './helpers/fake-api';
 import { createSpecChecker, type OpenApiDocument } from './helpers/openapi';
-import { defaultResponder, OPERATION_PARAMS, OPERATION_VARIANTS } from './helpers/operations';
+import {
+	defaultResponder,
+	OPERATION_PARAMS,
+	OPERATION_PARAMS_V2,
+	OPERATION_VARIANTS,
+	OPERATION_VARIANTS_V2,
+} from './helpers/operations';
 
 // Contract test against the live API description. It runs every operation of the node against
 // the fake API, then checks each recorded request (method, path, query parameters, body fields)
@@ -30,13 +36,16 @@ describe.skipIf(!SPEC_URL)('contract with the live WatchFor OpenAPI spec', () =>
 		for (const option of (prop.options ?? []) as Array<{ value: string }>) declared.push([resource, option.value]);
 	}
 
-	const cases: Array<[string, string, IDataObject]> = [
-		...declared.map(([resource, operation]) => [resource, operation, OPERATION_PARAMS[resource][operation]] as [string, string, IDataObject]),
-		...OPERATION_VARIANTS,
+	// Both node versions: saved workflows keep the version they were built with.
+	const cases: Array<[number, string, string, IDataObject]> = [
+		...declared.map(([resource, operation]) => [1, resource, operation, OPERATION_PARAMS[resource][operation]] as [number, string, string, IDataObject]),
+		...OPERATION_VARIANTS.map(([resource, operation, params]) => [1, resource, operation, params] as [number, string, string, IDataObject]),
+		...declared.map(([resource, operation]) => [2, resource, operation, OPERATION_PARAMS_V2[resource][operation]] as [number, string, string, IDataObject]),
+		...OPERATION_VARIANTS_V2.map(([resource, operation, params]) => [2, resource, operation, params] as [number, string, string, IDataObject]),
 	];
 
-	it.each(cases)('%s → %s still matches the published API', async (resource, operation, params) => {
-		const ctx = createContext({ params: { resource, operation, ...params }, responder: defaultResponder });
+	it.each(cases)('v%i %s → %s still matches the published API', async (typeVersion, resource, operation, params) => {
+		const ctx = createContext({ params: { resource, operation, ...params }, responder: defaultResponder, typeVersion });
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		await new WatchFor().execute.call(ctx as any);
 		for (const request of ctx.requests) check(request);

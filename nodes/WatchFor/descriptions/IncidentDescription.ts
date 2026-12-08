@@ -1,5 +1,14 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { idempotencyField, incidentLocator, notice, returnAllAndLimit, show, simplifyField } from './common';
+import {
+	idempotencyField,
+	idempotencyOption,
+	incidentLocator,
+	optionsCollection,
+	returnAllAndLimit,
+	show,
+	showV1,
+	simplifyField,
+} from './common';
 
 const R = 'incident';
 
@@ -79,6 +88,28 @@ export const incidentOperations: INodeProperties[] = [
 	},
 ];
 
+const reason: INodeProperties = {
+	displayName: 'Reason',
+	name: 'reason',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. Probe-side DNS outage, the site was up',
+	description: 'Why this incident is a false positive. Kept on the record.',
+};
+
+const statsPeriod: INodeProperties = {
+	displayName: 'Period',
+	name: 'period',
+	type: 'options',
+	default: '7d',
+	options: [
+		{ name: 'Last 24 Hours', value: '24h' },
+		{ name: 'Last 30 Days', value: '30d' },
+		{ name: 'Last 7 Days', value: '7d' },
+		{ name: 'Last 90 Days', value: '90d' },
+	],
+};
+
 export const incidentFields: INodeProperties[] = [
 	incidentLocator(R, [
 		'acknowledge',
@@ -148,38 +179,21 @@ export const incidentFields: INodeProperties[] = [
 	},
 	simplifyField(R, ['get', 'getAll']),
 
-	// Exclude
-	{
-		displayName: 'Reason',
-		name: 'reason',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. Probe-side DNS outage, the site was up',
-		description: 'Why this incident is a false positive. Kept on the record.',
-		displayOptions: show(R, ['exclude']),
-	},
+	// Exclude (version 1: top level; version 2: in Options)
+	{ ...reason, displayOptions: showV1(R, ['exclude']) },
 
-	// Stats
-	{
-		displayName: 'Period',
-		name: 'period',
-		type: 'options',
-		default: '30d',
-		options: [
-			{ name: 'Last 24 Hours', value: '24h' },
-			{ name: 'Last 30 Days', value: '30d' },
-			{ name: 'Last 7 Days', value: '7d' },
-			{ name: 'Last 90 Days', value: '90d' },
-		],
-		displayOptions: show(R, ['getStats']),
-	},
+	// Stats (version 1: top level, 30 days by default; version 2: in Options)
+	{ ...statsPeriod, default: '30d', displayOptions: showV1(R, ['getStats']) },
 
-	notice(
-		R,
-		['getPostmortem', 'updatePostmortem'],
-		'postmortemNotice',
-		'Post-mortems are a plan feature. Publishing to a status page and deleting stay in the WatchFor dashboard.',
-	),
+	// Version 2: optional parameters in an Options collection
+	optionsCollection(R, ['acknowledge', 'include', 'markMaintenance', 'resolve'], [idempotencyOption()]),
+	optionsCollection(R, ['exclude'], [idempotencyOption(), reason]),
+	optionsCollection(R, ['getStats'], [
+		{
+			...statsPeriod,
+			description: 'The period the stats cover. Without this option WatchFor uses the last 7 days.',
+		},
+	]),
 
 	// Update post-mortem
 	{

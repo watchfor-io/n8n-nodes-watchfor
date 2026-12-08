@@ -46,6 +46,8 @@ interface ContextOptions {
 	continueOnFail?: boolean;
 	mode?: 'manual' | 'trigger';
 	staticData?: IDataObject;
+	/** Node version the parameters belong to (saved workflows keep theirs). Defaults to 1. */
+	typeVersion?: number;
 }
 
 /**
@@ -79,7 +81,7 @@ export function createContext(options: ContextOptions = {}) {
 	const context = {
 		requests,
 		staticData,
-		getNode: () => TEST_NODE,
+		getNode: () => ({ ...TEST_NODE, typeVersion: options.typeVersion ?? TEST_NODE.typeVersion }),
 		getInputData: () => items,
 		continueOnFail: () => options.continueOnFail ?? false,
 		getMode: () => options.mode ?? 'trigger',
