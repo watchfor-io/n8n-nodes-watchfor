@@ -261,6 +261,7 @@ const V2_OVERRIDES: Record<string, Record<string, IDataObject>> = {
 		setExpectedChange: { monitorId: rl(MONITOR), options: { window: 20, note: 'v2.4' } },
 	},
 	thirdPartyService: { getAll: { returnAll: false, limit: 10, filters: { q: 'git' } } },
+	variable: { set: { name: 'LOGIN_PASSWORD', value: 's3cret', storeAs: 'secret' } },
 };
 
 export const OPERATION_PARAMS_V2: Record<string, Record<string, IDataObject>> = Object.fromEntries(
@@ -280,6 +281,7 @@ const CHANGED_IN_V2 = new Set([
 	'diagnostic.run',
 	'diagnostic.diagnoseTarget',
 	'thirdPartyService.getAll',
+	'variable.set',
 ]);
 
 export const OPERATION_VARIANTS_V2: Array<[string, string, IDataObject]> = [
@@ -313,4 +315,5 @@ export const OPERATION_VARIANTS_V2: Array<[string, string, IDataObject]> = [
 	['host', 'rotateToken', { hostId: rl(MONITOR), options: { idempotencyKey: 'rot-1' } }],
 	['host', 'getMetrics', { hostId: rl(MONITOR), metrics: 'load.1', options: { range: '30d' } }],
 	['thirdPartyService', 'getAll', { returnAll: true, filters: { q: '' } }],
+	['variable', 'set', { name: 'API_TOKEN', value: 'abc', storeAs: 'plain' }],
 ];

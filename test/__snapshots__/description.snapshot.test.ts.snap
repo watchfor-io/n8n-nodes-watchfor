@@ -6953,10 +6953,13 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
     },
     {
       "default": true,
-      "description": "Whether the value is write-only: it is never shown or returned again. Turn it off for a plain variable the dashboard and the API show.",
+      "description": "Whether the value is write-only: it is never shown or returned again",
       "displayName": "Secret",
       "displayOptions": {
         "show": {
+          "@version": [
+            1,
+          ],
           "operation": [
             "set",
           ],
@@ -6966,8 +6969,44 @@ exports[`node and credential descriptions > WatchFor node 1`] = `
         },
       },
       "name": "secret",
-      "required": true,
       "type": "boolean",
+    },
+    {
+      "default": "secret",
+      "description": "How WatchFor keeps the value. A secret can be replaced or deleted later, but not read.",
+      "displayName": "Store As",
+      "displayOptions": {
+        "show": {
+          "@version": [
+            {
+              "_cnd": {
+                "gte": 2,
+              },
+            },
+          ],
+          "operation": [
+            "set",
+          ],
+          "resource": [
+            "variable",
+          ],
+        },
+      },
+      "name": "storeAs",
+      "options": [
+        {
+          "description": "Checks read it, and the dashboard and the API show the value",
+          "name": "Plain",
+          "value": "plain",
+        },
+        {
+          "description": "Checks read it; the value is never shown or returned again",
+          "name": "Secret (Write-Only)",
+          "value": "secret",
+        },
+      ],
+      "required": true,
+      "type": "options",
     },
   ],
   "subtitle": "={{$parameter["operation"] + ": " + $parameter["resource"]}}",

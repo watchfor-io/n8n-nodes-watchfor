@@ -590,8 +590,29 @@ describe('Node version 2 execution', () => {
 		expect(ctx.requests[0].qs).toEqual({ q: 'git', limit: 5 });
 	});
 
-	it.each([true, false])('always sends the Secret choice on Variable → Set (secret: %s)', async (secret) => {
-		const { ctx } = await run({ resource: 'variable', operation: 'set', name: 'LOGIN_PASSWORD', value: 'x', secret }, v2);
+	it.each([
+		['secret', true],
+		['plain', false],
+	])('always sends the Store As choice on Variable → Set (%s → secret: %s)', async (storeAs, secret) => {
+		const { ctx } = await run({ resource: 'variable', operation: 'set', name: 'LOGIN_PASSWORD', value: 'x', storeAs }, v2);
 		expect(ctx.requests[0].body).toEqual({ value: 'x', secret });
+	});
+
+	it('defaults Store As to a secret and ignores a stray version 1 Secret toggle', async () => {
+		const { ctx } = await run({ resource: 'variable', operation: 'set', name: 'LOGIN_PASSWORD', value: 'x', secret: false }, v2);
+		expect(ctx.requests[0].body).toEqual({ value: 'x', secret: true });
+	});
+
+	it.each([true, false])('version 1 keeps the Secret toggle (secret: %s)', async (secret) => {
+		const { ctx } = await run({ resource: 'variable', operation: 'set', name: 'LOGIN_PASSWORD', value: 'x', secret }, { version: 1 });
+		expect(ctx.requests[0].body).toEqual({ value: 'x', secret });
+	});
+
+	it('Store As is a required choice in version 2; version 1 shows the Secret toggle', () => {
+		const v2Fields = shownParameters(2, { resource: 'variable', operation: 'set' });
+		const storeAs = v2Fields.find((p) => p.name === 'storeAs');
+		expect(storeAs).toMatchObject({ type: 'options', required: true, default: 'secret' });
+		expect(v2Fields.find((p) => p.name === 'secret')).toBeUndefined();
+		expect(shownParameters(1, { resource: 'variable', operation: 'set' }).map((p) => p.name)).toEqual(['name', 'value', 'secret']);
 	});
 });

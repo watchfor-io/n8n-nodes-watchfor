@@ -1219,7 +1219,14 @@ const variable: Record<string, Handler> = {
 			this,
 			'PUT',
 			`/variables/${enc(name)}`,
-			{ value: this.getNodeParameter('value', i, '') as string, secret: this.getNodeParameter('secret', i, true) as boolean },
+			{
+				value: this.getNodeParameter('value', i, '') as string,
+				// Always explicit: left out, WatchFor keeps an existing variable's kind and stores a new
+				// one as plain text. Version 1 has a Secret toggle, version 2 a Store As choice.
+				secret: isVersion1.call(this)
+					? (this.getNodeParameter('secret', i, true) as boolean)
+					: this.getNodeParameter('storeAs', i, 'secret') !== 'plain',
+			},
 			undefined,
 			{ itemIndex: i },
 		);

@@ -21,9 +21,10 @@ All notable changes to this package are documented here. The format follows
   README lists every moved parameter under "Node versions".
 - **Create monitor**: Target is required, so a missing target is flagged in the editor instead of
   coming back from the API. It is hidden for Heartbeat monitors, which get a ping URL instead.
-- **Variable → Set**: Value is required in version 2. Secret stays at the top level as a required
-  choice, on by default: left out, WatchFor would keep an existing variable's kind and store a
-  new one as plain text, so the node always sends it.
+- **Variable → Set**: in version 2 Value is required, and the Secret toggle is a required
+  **Store As** choice, **Secret (Write-Only)** (default) or **Plain**. It stays at the top level
+  and is always sent: left out, WatchFor would keep an existing variable's kind and store a new
+  one as plain text.
 - **Announcement → Update** stops before the request when only one of Update Message and Status
   is set, and says that they go together, instead of passing on the API's 400.
 - Notices on the forms are gone except the short warning about the agent token on Host → Create
@@ -37,8 +38,13 @@ All notable changes to this package are documented here. The format follows
 ### Compatibility
 
 - Workflows built with 0.1.x and 0.2.0 keep node version 1, with its layout and its defaults, and
-  run unchanged. New WatchFor nodes get version 2. The trigger and the credential did not change
-  version.
+  send the same requests as before, with one difference: Announcement → Update with only one of
+  Update Message and Status now stops with a node error that says they go together, before the
+  request, where it used to send the request and get the API's 400 back. New WatchFor nodes get
+  version 2. The trigger and the credential did not change version.
+- Letting n8n update a saved node from version 1 to version 2 does not carry over the values of
+  the moved parameters (Period, Idempotency Key, Location, Check Options and the others in the
+  README's "Node versions" table); enter them again in their new place.
 
 ## [0.2.0] - 2026-12-05
 

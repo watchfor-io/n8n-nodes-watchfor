@@ -182,8 +182,9 @@ Details that save time:
 - **Announcement → Update** posts an update when **Update Message** and **Status** are set
   together (Resolved closes the announcement); the other Update Fields edit the title, severity
   and affected components.
-- **Variable → Set** always says whether the value is a secret. **Secret** is on by default: the
-  value is write-only and never shown or returned again.
+- **Variable → Set** always says how the value is kept: **Store As** is **Secret (Write-Only)** by
+  default, so the value is never shown or returned again, or **Plain**. (Version 1 has a **Secret**
+  toggle for the same choice.)
 
 Not in the node yet: creating notification channels and changing on-call schedules and escalation
 policies (all three are in the [REST API](https://watchfor.io/docs/api)). Muting alerts stays in
@@ -396,7 +397,7 @@ Some operations need a plan feature or spend an allowance:
 | --- | --- |
 | Diagnostic → Run, Diagnose Target | Each check sends real traffic from WatchFor probe IPs and spends that check's hourly allowance; **Diagnostic → Get Many** shows what is left. Picking the location of a check needs a paid plan. |
 | Diagnostic → Diagnose Target | Needs a plan that can pick locations. Each underlying check spends its own allowance; a check your plan blocks comes back as `skipped` instead of failing the call. |
-| Monitor → Run Check Now | One per monitor per hour. When it is used up the node stops at once and says when the next check is allowed. |
+| Monitor → Run Check Now | Spends the plan's hourly Run Check Now budget for the monitor (one check per monitor per hour on most plans; `run_now_per_hour` in **Account → Get Plan**). When it is used up the node stops at once and says when the next check is allowed. |
 | Incident → Get Post-Mortem, Update Post-Mortem | Post-mortems need Starter or above. Publishing a post-mortem to a status page and deleting it stay in the WatchFor dashboard. |
 | Host → Create and the other host operations | A plan that includes hosts (`max_hosts` in **Account → Get Plan**). |
 | Monitor → Create | The plan sets the number of monitors, the shortest interval per type and the locations you can use. |
@@ -430,7 +431,7 @@ stops working after an update.
 
 | WatchFor node | Since | What changed |
 | --- | --- | --- |
-| Version 2 | 0.3.0 | Optional parameters moved into collections, following n8n's guidelines for verified nodes. Create monitor's **Target** is required and hidden for Heartbeat. **Variable → Set** needs a **Value**. |
+| Version 2 | 0.3.0 | Optional parameters moved into collections, following n8n's guidelines for verified nodes. Create monitor's **Target** is required and hidden for Heartbeat. **Variable → Set** needs a **Value** and has a required **Store As** choice (Secret (Write-Only) or Plain) instead of the **Secret** toggle. |
 | Version 1 | 0.1.1 | First release. Saved workflows keep this version and its layout. |
 
 Where the moved parameters are in version 2:
@@ -450,10 +451,14 @@ Where the moved parameters are in version 2:
 | Host → Get Metrics | Range | Options → Range |
 | Announcement → Update | Update Message | Update Fields → Update Message |
 | Third-Party Service → Get Many | Search | Filters → Search |
+| Variable → Set | Secret (toggle, on by default) | Store As (required: Secret (Write-Only) or Plain, default Secret) |
 
 To move a saved workflow to version 2, add a new WatchFor node with the same operation, set the
 values in their new place and delete the old node. There is no need to do it: version 1 stays
-supported.
+supported. If you let n8n update a saved node from version 1 to version 2, the values of the
+parameters in the table above (Period, Idempotency Key, Location, Check Options and the others) do
+not carry over to their new place: n8n sets them aside, so enter them again before the workflow
+runs.
 
 ## Compatibility
 

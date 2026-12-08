@@ -488,15 +488,34 @@ export const variableFields: INodeProperties[] = [
 		displayOptions: showV2(VAR, ['set']),
 	},
 	{
-		// Required, not an option: left out, WatchFor would keep an existing variable's kind and store
-		// a new one as plain text. The node always sends an explicit choice (default: secret).
 		displayName: 'Secret',
 		name: 'secret',
 		type: 'boolean',
-		required: true,
 		default: true,
-		description:
-			'Whether the value is write-only: it is never shown or returned again. Turn it off for a plain variable the dashboard and the API show.',
-		displayOptions: show(VAR, ['set']),
+		description: 'Whether the value is write-only: it is never shown or returned again',
+		displayOptions: showV1(VAR, ['set']),
+	},
+	{
+		// Required, not an option: left out, WatchFor would keep an existing variable's kind and store
+		// a new one as plain text. The node always sends an explicit secret: true or false.
+		displayName: 'Store As',
+		name: 'storeAs',
+		type: 'options',
+		required: true,
+		default: 'secret',
+		options: [
+			{
+				name: 'Plain',
+				value: 'plain',
+				description: 'Checks read it, and the dashboard and the API show the value',
+			},
+			{
+				name: 'Secret (Write-Only)',
+				value: 'secret',
+				description: 'Checks read it; the value is never shown or returned again',
+			},
+		],
+		description: 'How WatchFor keeps the value. A secret can be replaced or deleted later, but not read.',
+		displayOptions: showV2(VAR, ['set']),
 	},
 ];

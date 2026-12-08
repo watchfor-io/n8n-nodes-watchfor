@@ -36,7 +36,8 @@ reviewer checks it with the pull request template.
   operation. The top level holds required parameters only, plus Return All, Limit, Simplify,
   resource mappers and choices that always have a value. An option the user did not add is not
   sent; its description names the default WatchFor applies. When the API decides something
-  important if a field is left out (Variable → Set's `secret`), the field is required instead.
+  important if a field is left out (Variable → Set's `secret`), the field is a required choice
+  at the top level instead (Store As, always sent).
 - **Notices are short warnings only** (120 characters at most, e.g. "the output contains a token").
   Costs, plan features and how-tos go into the operation or field description (AI agents read
   those) or the README.
@@ -99,7 +100,8 @@ short), `test/description.snapshot.test.ts`, and review.
   `test/node.test.ts` and `test/contract.test.ts`; the example workflows use the latest version
   and only parameters it shows (`test/examples.test.ts`).
 - Version history: **2** (0.3.0) optional parameters in collections, Create monitor's Target
-  required and hidden for Heartbeat, Variable → Set's Value required. **1** (0.1.1) first release.
+  required and hidden for Heartbeat, Variable → Set's Value required and its Secret toggle a
+  required Store As choice. **1** (0.1.1) first release.
 
 ## 6. API contract
 
@@ -133,7 +135,7 @@ short), `test/description.snapshot.test.ts`, and review.
 | Not a duplicate of an existing node; one service per package; trigger is programmatic | pass |
 | Repository public, npm repository and author match (`WatchFor <hello@watchfor.io>`) | pass (public since 0.1.1) |
 | MIT license, README with usage and examples | pass |
-| Published from GitHub Actions with provenance | pass (every release since 0.1.1, SLSA provenance on npm) |
+| Published from GitHub Actions with provenance | pass (every release since 0.1.2, SLSA provenance on npm) |
 | No runtime dependencies | pass (the package installs as one package) |
 | No environment variables or file system access in node code | pass |
 | Error handling and input validation | pass |

@@ -16,6 +16,13 @@ describe('release and CI hygiene', () => {
 		for (const line of uses) expect(line, line).toMatch(/@[0-9a-f]{40}\b/);
 	});
 
+	it('publish.yml stops when the tag and the package.json version differ, before publishing', () => {
+		const text = publish as string;
+		const guard = text.indexOf('$GITHUB_REF_NAME" != "$version"');
+		expect(guard).toBeGreaterThan(0);
+		expect(guard).toBeLessThan(text.lastIndexOf('npm run release'));
+	});
+
 	it('publish.yml installs an exact npm version', () => {
 		expect(publish as string).toMatch(/npm install -g npm@\d+\.\d+\.\d+\b/);
 	});
