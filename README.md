@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/watchfor-io/n8n-nodes-watchfor/actions/workflows/ci.yml/badge.svg)](https://github.com/watchfor-io/n8n-nodes-watchfor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Verified by n8n](https://img.shields.io/badge/n8n-verified%20node-EA4B71)](https://n8n.io/integrations/watchfor/)
 
 The [n8n](https://n8n.io) community node for [WatchFor](https://watchfor.io), uptime and
-infrastructure monitoring. Use it to react to incidents, keep monitors in sync with your
+infrastructure monitoring, [verified by n8n](https://n8n.io/integrations/watchfor/). Use it to react to incidents, keep monitors in sync with your
 inventory, open maintenance windows around deploys, post status page updates, pull SLA numbers
 into reports, and give AI agents a way to check whether something is down.
 
@@ -83,10 +84,17 @@ earlier release keep working as they are ([Node versions](#node-versions)).
 
 ### Installation
 
-**Self-hosted n8n.** Go to **Settings → Community Nodes → Install**, enter
-`n8n-nodes-watchfor`, confirm, and the WatchFor nodes appear in the node panel. Only the instance
-owner or an admin can install community nodes; see n8n's guide:
-[Install community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
+**n8n Cloud and self-hosted n8n, from the nodes panel.** The node is verified by n8n, so it
+installs from the editor: open the nodes panel (**+** or the **N** key), search for **WatchFor**,
+select it under **More from the community** and choose **Install**. Only the instance owner or
+an admin can install it; every member can use it afterwards. See n8n's guide:
+[Install verified community nodes](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes).
+n8n installs the version it has reviewed, so a new release reaches the panel once n8n has
+reviewed it.
+
+**Self-hosted n8n, by name.** Go to **Settings → Community Nodes → Install**, enter
+`n8n-nodes-watchfor` and confirm
+([GUI installation](https://docs.n8n.io/integrations/community-nodes/installation-and-management/gui-installation)).
 
 **Manual install** (n8n in queue mode, or when installs from the GUI are turned off):
 
@@ -96,10 +104,6 @@ mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
 npm install n8n-nodes-watchfor
 # then restart n8n
 ```
-
-**n8n Cloud.** Cloud offers verified community nodes only. This node follows n8n's
-verification rules, but it is not verified yet; until it is, Cloud users can reach WatchFor
-through n8n's built-in [MCP Client](#ai-agents).
 
 ### Credentials
 
@@ -298,8 +302,8 @@ Diagnose Target, Get Many monitors and Get Many incidents.
 **No install: the MCP Client.** WatchFor runs an MCP server at `https://watchfor.io/api/mcp`.
 In n8n, add an **MCP Client Tool** (for an AI Agent) or an **MCP Client** node, choose
 `HTTP Streamable`, authentication `Bearer Auth` with your WatchFor API key, and you get
-WatchFor's MCP tools (summary, monitors, incidents, diagnostics and more). This also works on
-n8n Cloud. The difference: the community node gives fixed, reviewable operations with typed
+WatchFor's MCP tools (summary, monitors, incidents, diagnostics and more), with nothing to
+install. The difference: the WatchFor node gives fixed, reviewable operations with typed
 fields; MCP hands the model the whole tool list to choose from.
 
 ## Example workflows
@@ -495,7 +499,8 @@ bumps the version, tags and pushes; it writes commit-based notes to `RELEASES.md
 ## Resources
 
 - [WatchFor API docs](https://watchfor.io/docs/api) and the [OpenAPI spec](https://watchfor.io/openapi.json)
-- [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/)
+- [WatchFor on n8n.io](https://n8n.io/integrations/watchfor/) and
+  [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/)
 - [Changelog](CHANGELOG.md)
 
 ## License
