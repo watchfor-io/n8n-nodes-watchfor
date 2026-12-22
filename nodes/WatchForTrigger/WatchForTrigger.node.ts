@@ -102,6 +102,7 @@ export class WatchForTrigger implements INodeType {
 				displayName: 'Days Before Expiry',
 				name: 'expiryDays',
 				type: 'number',
+				required: true,
 				default: 14,
 				typeOptions: { minValue: 0, maxValue: 365 },
 				description:

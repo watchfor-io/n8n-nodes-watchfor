@@ -6,6 +6,10 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **WatchFor Trigger:** Days Before Expiry is marked as required. The default stays 14.
+
 ## [0.3.0] - 2026-12-08
 
 ### Changed
