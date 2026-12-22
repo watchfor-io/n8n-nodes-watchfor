@@ -117,6 +117,7 @@ exports[`node and credential descriptions > WatchFor Trigger node 1`] = `
         },
       },
       "name": "expiryDays",
+      "required": true,
       "type": "number",
       "typeOptions": {
         "maxValue": 365,
